@@ -1,0 +1,182 @@
+.app-notice-stack {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.app-notice {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid var(--notice-color, #2563eb);
+  border-radius: 14px;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+  pointer-events: auto;
+}
+
+.app-notice.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.app-notice--success {
+  --notice-color: #15803d;
+  --notice-tint: #f0fdf4;
+}
+
+.app-notice--warning {
+  --notice-color: #d97706;
+  --notice-tint: #fffbeb;
+}
+
+.app-notice--error {
+  --notice-color: #dc2626;
+  --notice-tint: #fef2f2;
+}
+
+.app-notice--info {
+  --notice-color: #2563eb;
+  --notice-tint: #eff6ff;
+}
+
+.app-notice__icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--notice-tint);
+  color: var(--notice-color);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.app-notice__message {
+  margin: 3px 0 0;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-notice__close {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.app-notice__close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.app-confirm-dialog {
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+}
+
+.app-confirm-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.app-confirm-dialog h2 {
+  margin: 0 0 8px;
+  color: var(--primary, #1e5c3a);
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+}
+
+.app-confirm-dialog p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.app-confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.app-confirm-dialog__button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-confirm-dialog__button--cancel {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.app-confirm-dialog__button--accept {
+  background: var(--primary, #1e5c3a);
+  color: #fff;
+}
+
+.app-confirm-dialog__button--danger {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.app-confirm-dialog__button:focus-visible,
+.app-notice__close:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .app-notice-stack {
+    top: max(10px, env(safe-area-inset-top));
+    right: 10px;
+    width: calc(100vw - 20px);
+  }
+
+  .app-confirm-dialog {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-notice {
+    transition: none;
+  }
+}

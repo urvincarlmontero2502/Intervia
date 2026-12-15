@@ -149,7 +149,7 @@ function renderMarketValues() {
 }
 
 function openPostModal(product = null) {
-  if (currentUser.role !== 'farmer') return alert('Only farmer accounts can post harvests.')
+  if (currentUser.role !== 'farmer') return window.InterviaUI.notify('Only farmer accounts can post harvests.', 'warning')
   const form = document.getElementById('postHarvestForm')
   form.reset()
   currentEditId = product?.id ?? null
@@ -204,7 +204,7 @@ async function handlePostHarvest(event) {
     closePostModal()
     await loadProducts()
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   } finally {
     button.disabled = false
     button.textContent = original
@@ -217,12 +217,17 @@ async function editProduct(id) {
 }
 
 async function deleteProduct(id) {
-  if (!confirm('Remove this harvest listing?')) return
+  const confirmed = await window.InterviaUI.confirm('Remove this harvest listing?', {
+    title: 'Remove harvest listing?',
+    confirmLabel: 'Remove listing',
+    danger: true,
+  })
+  if (!confirmed) return
   try {
     await api.delete(`/products/${id}`)
     await loadProducts()
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   }
 }
 
@@ -233,12 +238,12 @@ async function loadCart() {
     cartItems = result.items
     updateCartUI()
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   }
 }
 
 function openQtyModal(product) {
-  if (currentUser.role !== 'customer') return alert('Use a customer account to add products to a cart.')
+  if (currentUser.role !== 'customer') return window.InterviaUI.notify('Use a customer account to add products to a cart.', 'warning')
   currentProduct = products.find((entry) => entry.id === product.id) || product
   document.getElementById('qty-prod-name').textContent = currentProduct.name
   document.getElementById('qty-prod-price').textContent = formatUnitPrice(currentProduct)
@@ -274,7 +279,7 @@ async function confirmAdd() {
     currentProduct = null
     await loadCart()
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   } finally {
     button.disabled = false
   }
@@ -324,7 +329,7 @@ async function setCartQuantity(itemId, quantity) {
     else await api.put(`/cart/${itemId}`, { quantity })
     await loadCart()
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   }
 }
 
@@ -333,11 +338,11 @@ async function removeFromCart(itemId) {
 }
 
 async function processCheckout() {
-  if (!cartItems.length) return alert('Your basket is empty.')
+  if (!cartItems.length) return window.InterviaUI.notify('Your basket is empty.', 'warning')
   const address = document.getElementById('deliveryInfo').value.trim()
   const contact = document.getElementById('deliveryContact').value.trim()
-  if (!address) return alert('Enter a delivery address before placing your order.')
-  if (!contact) return alert('Enter a delivery contact number before placing your order.')
+  if (!address) return window.InterviaUI.notify('Enter a delivery address before placing your order.', 'warning')
+  if (!contact) return window.InterviaUI.notify('Enter a delivery contact number before placing your order.', 'warning')
   const button = document.querySelector('.btn-checkout-modern')
   button.disabled = true
   try {
@@ -345,12 +350,12 @@ async function processCheckout() {
       items: cartItems.map((item) => ({ productId: item.product_id, quantity: item.quantity })),
       delivery: { address, contact },
     })
-    alert(`Order ${result.orderId} placed successfully. Total: ${formatPrice(result.totalAmount)}`)
+    window.InterviaUI.notify(`Order ${result.orderId} placed successfully. Total: ${formatPrice(result.totalAmount)}`, 'success')
     document.getElementById('deliveryInfo').value = ''
     document.getElementById('deliveryContact').value = currentUser.phone || ''
     await Promise.all([loadCart(), loadOrders(), loadNotifications()])
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   } finally {
     button.disabled = false
   }
@@ -420,7 +425,7 @@ async function updateOrderStatus(orderId, status) {
     await api.patch(`/orders/${orderId}/status`, { status })
     await loadSellerOrders()
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   }
 }
 
@@ -527,11 +532,11 @@ function handleProfileUpdate(event) {
       document.getElementById('profilePhone').value = result.user.phone || ''
       document.getElementById('profileMunicipality').value = result.user.municipality || ''
       document.getElementById('deliveryContact').value = result.user.phone || ''
-      alert(result.emailChangePending
+      window.InterviaUI.notify(result.emailChangePending
         ? 'Profile updated. Confirm the email change using the message sent to your new address.'
-        : 'Profile updated.')
+        : 'Profile updated.', 'success')
     })
-    .catch((error) => alert(error.message))
+    .catch((error) => window.InterviaUI.notify(error.message, 'error'))
     .finally(() => { button.disabled = false })
 }
 

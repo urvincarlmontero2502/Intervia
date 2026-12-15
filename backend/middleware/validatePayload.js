@@ -24,6 +24,9 @@ export function validatePayload(schema) {
       if (rule.type === 'string' && typeof value === 'string' && rule.minLength && value.trim().length < rule.minLength) {
         errors.push(`${field} must be at least ${rule.minLength} characters`)
       }
+      if (rule.type === 'string' && typeof value === 'string' && value !== '' && rule.pattern && !rule.pattern.test(value)) {
+        errors.push(rule.patternMessage || `${field} is invalid`)
+      }
       if (rule.type === 'number' && Number.isFinite(Number(value))) {
         if (rule.min !== undefined && Number(value) < rule.min) errors.push(`${field} must be at least ${rule.min}`)
       }
@@ -44,7 +47,12 @@ export const registrationSchema = {
   password: { type: 'string', required: true, minLength: 8 },
   role: { type: 'string', required: true, values: ['farmer', 'customer'] },
   municipality: { type: 'string' },
-  phone: { type: 'string' },
+  phone: {
+    type: 'string',
+    required: true,
+    pattern: /^[0-9]{11}$/,
+    patternMessage: 'phone must contain exactly 11 digits',
+  },
 }
 
 export const productSchema = {

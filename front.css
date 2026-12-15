@@ -951,3 +951,110 @@ h1 {
   font-size: 1.2rem;
   font-family: 'DM Sans', sans-serif;
 }
+
+#signupModal.modal-overlay {
+  overflow: hidden;
+  padding: 12px;
+}
+
+#signupModal .modal-content {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 24px);
+  padding: 24px;
+}
+
+#signupModal .modal-title {
+  margin: 0 40px 2px 0;
+  font-size: 26px;
+}
+
+#signupModal .modal-subtitle {
+  margin-bottom: 14px;
+}
+
+#signupForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+#signupForm .input-group {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+#signupForm .input-group label {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+#signupForm input,
+#signupForm select {
+  min-height: 44px;
+  padding: 10px 12px;
+}
+
+#signupForm .btn-signup {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+
+#signupModal .social-auth-section {
+  margin-top: 10px;
+}
+
+#signupModal .social-divider {
+  margin: 0 0 8px;
+}
+
+#signupModal .switch-text {
+  margin-top: 10px;
+}
+
+@media (max-width: 480px) {
+  #signupModal .modal-content {
+    padding: 18px;
+  }
+
+  #signupForm {
+    gap: 10px 12px;
+  }
+}
+
+@media (max-height: 680px) {
+  #signupModal .modal-content {
+    padding: 18px 22px;
+  }
+
+  #signupModal .modal-title {
+    font-size: 23px;
+  }
+
+  #signupModal .modal-subtitle {
+    margin-bottom: 10px;
+  }
+
+  #signupForm {
+    gap: 8px 12px;
+  }
+
+  #signupForm .input-group label {
+    margin-bottom: 2px;
+    font-size: 12px;
+  }
+
+  #signupForm input,
+  #signupForm select {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+
+  #signupModal .social-auth-section {
+    margin-top: 6px;
+  }
+
+  #signupModal .switch-text {
+    margin-top: 6px;
+  }
+}
