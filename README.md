@@ -16,6 +16,20 @@ Intervia is a vanilla HTML/CSS/JavaScript marketplace with an Express API on Ren
 
 Apply this revised schema to a fresh database. If you already installed the earlier custom-password schema, migrate or reset it first; its accounts are not automatically converted to Supabase Auth users.
 
+### Product image uploads
+
+Create a Supabase Storage bucket named `product_uploads` with **Public bucket** enabled, a **5 MB** file-size limit, and MIME types limited to `image/jpeg`, `image/png`, and `image/webp`. Leave object versioning off. Images are public to read so product listings can display them; uploads and removals go through the Render API and require an authenticated farmer account.
+
+### Enable Google sign-in
+
+Before enabling Google sign-in on an existing database, run the current `supabase/schema.sql` in the SQL Editor. It adds the one-time profile setup flag used for new Google accounts.
+
+1. In Supabase, open **Authentication → Sign In / Providers → Google** and enable Google. Add the Google OAuth Client ID and Client Secret from Google Cloud; Supabase shows the callback URL to add under the Google OAuth client's authorized redirect URIs.
+2. In Google Cloud, add your site origins (local `http://localhost:5500` and `https://intervialocal.vercel.app`) as authorized JavaScript origins.
+3. In Supabase **Authentication → URL Configuration**, set the production Site URL and allow `http://localhost:5500/index.html` and `https://intervialocal.vercel.app/index.html` as redirect URLs.
+
+Google-created profiles default to **Customer** when Google sign-in is used from the login form. From the sign-up form, the selected account type is applied during first-time profile setup.
+
 ## Run locally
 
 Copy `backend/.env.example` to `backend/.env`. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and a separate random `WEBHOOK_SECRET`. The service-role key stays in the backend environment only.

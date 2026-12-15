@@ -270,25 +270,23 @@
 
           <div class="input-group">
             <label for="post-image">Product Image</label>
-            <select id="post-image" name="image_url" class="flat-select">
-              <option value="">No image</option>
-              <option value="images/Mango.jpg">Mango</option>
-              <option value="images/ampalaya.png">Ampalaya</option>
-              <option value="images/batong.webp">Batong</option>
-              <option value="images/calamansi.webp">Calamansi</option>
-              <option value="images/carrot.jpg">Carrot</option>
-              <option value="images/ginger2.jpg">Ginger</option>
-              <option value="images/grapes.jpg">Grapes</option>
-              <option value="images/laboyo.jpg">Siling Labuyo</option>
-              <option value="images/luya.webp">Luya</option>
-              <option value="images/okra.jpg">Okra</option>
-              <option value="images/papaya.jpg">Papaya</option>
-              <option value="images/saba.webp">Saba</option>
-              <option value="images/sibuyas.jpg">Sibuyas</option>
-              <option value="images/sweet_potato.jpg">Sweet Potato</option>
-              <option value="images/talong.webp">Talong</option>
-            </select>
-            <img id="post-img-preview" class="upload-preview-img" alt="Product image preview" style="display:none;max-width:180px;margin-top:12px;" />
+            <input type="hidden" name="image_url" value="" />
+            <div class="photo-upload-wrapper">
+              <label class="photo-upload-box" for="post-image">
+                <i data-lucide="image-plus" aria-hidden="true"></i>
+                <span id="post-image-prompt">Choose a product image</span>
+                <input
+                  type="file"
+                  id="post-image"
+                  name="image_file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-describedby="post-image-help"
+                />
+                <img id="post-img-preview" class="upload-preview-img" alt="Product image preview" />
+              </label>
+            </div>
+            <p class="photo-upload-help" id="post-image-help">JPEG, PNG, or WebP. Maximum file size: 5 MB.</p>
+            <button type="button" id="clear-post-image" class="image-remove-btn" style="display:none;">Remove image</button>
           </div>
 
           <button type="submit" class="btn-signup" id="post-submit-btn">List Harvest</button>
@@ -430,6 +428,7 @@
     <script src="frontend-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="api.js"></script>
+    <script src="auth-client.js"></script>
     <script src="realtime.js"></script>
     <script src="home.js"></script>
   </body>

@@ -95,6 +95,61 @@ router.post(
   }),
 )
 
+router.post(
+  '/complete-oauth-profile',
+  requireAuth,
+  validatePayload({
+    role: { type: 'string', required: true, values: ['farmer', 'customer'] },
+    phone: {
+      type: 'string',
+      pattern: /^[0-9]{11}$/,
+      patternMessage: 'phone must contain exactly 11 digits',
+    },
+  }),
+  asyncRoute(async (req, res) => {
+    const { data: setup, error: setupError } = await supabase
+      .from('users')
+      .select('role_setup_required')
+      .eq('id', req.user.id)
+      .maybeSingle()
+    if (setupError) {
+      console.error('Google profile setup is unavailable; apply the latest Supabase schema', setupError)
+      return res.status(503).json({
+        success: false,
+        message: 'Google sign-in setup needs the latest Supabase schema. Run supabase/schema.sql in the SQL Editor.',
+      })
+    }
+    if (!setup) return res.status(404).json({ success: false, message: 'No Intervia profile is linked to this account' })
+    if (!setup.role_setup_required) {
+      return res.json({ success: true, user: req.user })
+    }
+    if (!req.body.phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter an 11-digit phone number in the sign-up form before continuing with Google.',
+      })
+    }
+
+    const { data: user, error } = await supabase
+      .from('users')
+      .update({ role: req.body.role, phone: req.body.phone, role_setup_required: false })
+      .eq('id', req.user.id)
+      .eq('role_setup_required', true)
+      .select(PROFILE_COLUMNS)
+      .maybeSingle()
+    if (error) return res.status(400).json({ success: false, message: error.message })
+    if (user) return res.json({ success: true, user })
+
+    const { data: currentUser, error: profileError } = await supabase
+      .from('users')
+      .select(PROFILE_COLUMNS)
+      .eq('id', req.user.id)
+      .single()
+    if (profileError) return res.status(500).json({ success: false, message: profileError.message })
+    res.json({ success: true, user: currentUser })
+  }),
+)
+
 export const userRouter = Router()
 userRouter.put(
   '/:id',

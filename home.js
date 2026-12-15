@@ -9,6 +9,10 @@ let currentCategory = 'All'
 let currentProduct = null
 let currentEditId = null
 let realtimeCleanup
+let productImagePreviewUrl = null
+
+const PRODUCT_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -155,21 +159,13 @@ function openPostModal(product = null) {
   currentEditId = product?.id ?? null
   document.getElementById('post-modal-title').textContent = product ? 'Edit Harvest' : 'Post New Harvest'
   document.getElementById('post-submit-btn').textContent = product ? 'Save Changes' : 'List Harvest'
-  const imageField = form.elements.namedItem('image_url')
-  imageField.querySelector('[data-current-image]')?.remove()
+  form.elements.namedItem('image_url').value = product?.image_url || ''
   if (product) {
     form.elements.namedItem('name').value = product.name
     form.elements.namedItem('category').value = product.category
     form.elements.namedItem('price_per_unit').value = product.price_per_unit
     form.elements.namedItem('unit').value = product.unit
     form.elements.namedItem('stock_quantity').value = product.stock_quantity
-    imageField.value = product.image_url || ''
-    if (product.image_url && imageField.value !== product.image_url) {
-      const option = new Option('Current image', product.image_url)
-      option.dataset.currentImage = 'true'
-      imageField.add(option)
-      imageField.value = product.image_url
-    }
   }
   document.getElementById('postModal').style.display = 'flex'
   document.body.style.overflow = 'hidden'
@@ -181,6 +177,8 @@ function closePostModal() {
   document.getElementById('postModal').style.display = 'none'
   document.body.style.overflow = 'auto'
   currentEditId = null
+  if (productImagePreviewUrl) URL.revokeObjectURL(productImagePreviewUrl)
+  productImagePreviewUrl = null
 }
 
 async function handlePostHarvest(event) {
@@ -196,14 +194,34 @@ async function handlePostHarvest(event) {
     stock_quantity: Number(form.elements.namedItem('stock_quantity').value),
     image_url: form.elements.namedItem('image_url').value,
   }
+  const imageFile = form.elements.namedItem('image_file').files[0]
+  let uploadedImage = null
+  let listingSaved = false
   button.disabled = true
   button.textContent = currentEditId ? 'Saving…' : 'Listing…'
   try {
-    if (currentEditId) await api.put(`/products/${currentEditId}`, body)
-    else await api.post('/products', body)
+    if (imageFile) {
+      uploadedImage = await api.upload('/products/images', imageFile)
+      body.image_url = uploadedImage.imageUrl
+    }
+
+    const result = currentEditId
+      ? await api.put(`/products/${currentEditId}`, body)
+      : await api.post('/products', body)
+    listingSaved = true
+    if (result.warning) window.InterviaUI.notify(result.warning, 'warning')
     closePostModal()
     await loadProducts()
   } catch (error) {
+    if (uploadedImage?.path && !listingSaved) {
+      try {
+        await api.delete('/products/images', { path: uploadedImage.path })
+      } catch (cleanupError) {
+        console.error('Could not clean up an image after the listing failed to save', cleanupError)
+        window.InterviaUI.notify(`${error.message} The uploaded image could not be removed from storage.`, 'error')
+        return
+      }
+    }
     window.InterviaUI.notify(error.message, 'error')
   } finally {
     button.disabled = false
@@ -224,7 +242,8 @@ async function deleteProduct(id) {
   })
   if (!confirmed) return
   try {
-    await api.delete(`/products/${id}`)
+    const result = await api.delete(`/products/${id}`)
+    if (result.warning) window.InterviaUI.notify(result.warning, 'warning')
     await loadProducts()
   } catch (error) {
     window.InterviaUI.notify(error.message, 'error')
@@ -469,6 +488,7 @@ function toggleSidebar() {
 function handleLogout(event) {
   event?.preventDefault()
   if (realtimeCleanup) void realtimeCleanup()
+  else if (window.InterviaRealtime) void window.InterviaRealtime.clearSession()
   api.clearSession()
   window.location.href = 'index.html'
 }
@@ -502,11 +522,48 @@ function filterCategory(category, element) {
 }
 
 function updateProductPreview() {
-  const path = document.getElementById('post-image')?.value
+  const form = document.getElementById('postHarvestForm')
+  const file = form.elements.namedItem('image_file').files[0]
+  const path = form.elements.namedItem('image_url').value
   const preview = document.getElementById('post-img-preview')
-  if (!preview) return
-  preview.src = path ? imageUrl(path) : ''
-  preview.style.display = path ? 'block' : 'none'
+  if (productImagePreviewUrl) URL.revokeObjectURL(productImagePreviewUrl)
+  productImagePreviewUrl = null
+
+  if (file) {
+    productImagePreviewUrl = URL.createObjectURL(file)
+    preview.src = productImagePreviewUrl
+  } else if (path) {
+    preview.src = imageUrl(path)
+  } else {
+    preview.removeAttribute('src')
+  }
+
+  const hasImage = Boolean(file || path)
+  preview.style.display = hasImage ? 'block' : 'none'
+  document.getElementById('post-image-prompt').textContent = file
+    ? file.name
+    : path ? 'Current image selected' : 'Choose a product image'
+  document.getElementById('clear-post-image').style.display = hasImage ? 'inline-flex' : 'none'
+}
+
+function handleProductImageSelection(event) {
+  const input = event.currentTarget
+  const file = input.files[0]
+  if (file && !PRODUCT_IMAGE_TYPES.has(file.type)) {
+    input.value = ''
+    window.InterviaUI.notify('Choose a JPEG, PNG, or WebP image.', 'warning')
+  } else if (file && file.size > MAX_PRODUCT_IMAGE_SIZE) {
+    input.value = ''
+    window.InterviaUI.notify('Product images must be 5 MB or smaller.', 'warning')
+  }
+  updateProductPreview()
+}
+
+function clearProductImage() {
+  const form = document.getElementById('postHarvestForm')
+  form.elements.namedItem('image_file').value = ''
+  form.elements.namedItem('image_url').value = ''
+  updateProductPreview()
 }
 
 function handleProfileUpdate(event) {
@@ -613,7 +670,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('postHarvestForm').addEventListener('submit', handlePostHarvest)
   document.querySelector('.settings-form').addEventListener('submit', handleProfileUpdate)
   document.getElementById('confirmAddBtn').addEventListener('click', confirmAdd)
-  document.getElementById('post-image').addEventListener('change', updateProductPreview)
+  document.getElementById('post-image').addEventListener('change', handleProductImageSelection)
+  document.getElementById('clear-post-image').addEventListener('click', clearProductImage)
   document.getElementById('imageLightbox').addEventListener('click', (event) => {
     if (event.target.id === 'imageLightbox' || event.target.id === 'lightboxClose') closeLightbox()
   })
@@ -624,8 +682,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.modal-overlay').forEach((modal) => {
     modal.addEventListener('click', (event) => {
       if (event.target === modal) {
-        modal.style.display = 'none'
-        document.body.style.overflow = 'auto'
+        if (modal.id === 'postModal') closePostModal()
+        else {
+          modal.style.display = 'none'
+          document.body.style.overflow = 'auto'
+        }
       }
     })
   })

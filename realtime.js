@@ -1,13 +1,10 @@
 (() => {
-  const { INTERVIA_SUPABASE_URL: supabaseUrl, INTERVIA_SUPABASE_ANON_KEY: anonKey } = window
-  if (!supabaseUrl || !anonKey || !window.supabase?.createClient) {
+  const client = window.InterviaSupabaseClient
+  if (!client) {
     console.error('Supabase Realtime is not configured. Set the Supabase URL and anon key in frontend-config.js.')
     return
   }
 
-  const client = window.supabase.createClient(supabaseUrl, anonKey, {
-    auth: { autoRefreshToken: true, persistSession: false, detectSessionInUrl: false },
-  })
   let activeUserId = null
   let authStateSubscription = null
 
@@ -43,8 +40,18 @@
     })
   }
 
+  async function clearSession() {
+    if (authStateSubscription) {
+      authStateSubscription.data.subscription.unsubscribe()
+      authStateSubscription = null
+    }
+    activeUserId = null
+    await client.auth.signOut({ scope: 'local' })
+  }
+
   window.InterviaRealtime = {
     initializeSession,
+    clearSession,
 
     async watchCustomerOrders(session, customerId, onUpdate) {
       await initializeSession(session, customerId)
@@ -65,12 +72,7 @@
 
       return async () => {
         await client.removeChannel(channel)
-        if (authStateSubscription) {
-          authStateSubscription.data.subscription.unsubscribe()
-          authStateSubscription = null
-        }
-        activeUserId = null
-        await client.auth.signOut({ scope: 'local' })
+        await clearSession()
       }
     },
   }

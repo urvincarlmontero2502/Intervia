@@ -5,10 +5,14 @@ create table if not exists public.users (
   full_name text not null,
   email text not null unique,
   role text not null check (role in ('farmer', 'customer')),
+  role_setup_required boolean not null default false,
   municipality text not null default 'Agusan del Norte',
   phone text,
   created_at timestamptz not null default now()
 );
+
+alter table public.users
+  add column if not exists role_setup_required boolean not null default false;
 
 create or replace function public.handle_new_auth_user()
 returns trigger
@@ -18,17 +22,21 @@ set search_path = pg_catalog, public
 as $$
 declare
   v_role text := new.raw_user_meta_data->>'role';
+  v_role_setup_required boolean := true;
 begin
-  if v_role is null or v_role not in ('farmer', 'customer') then
+  if v_role is not null and v_role in ('farmer', 'customer') then
+    v_role_setup_required := false;
+  else
     v_role := 'customer';
   end if;
 
-  insert into public.users (id, full_name, email, role, municipality, phone)
+  insert into public.users (id, full_name, email, role, role_setup_required, municipality, phone)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'full_name', new.email),
+    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.email),
     lower(new.email),
     v_role,
+    v_role_setup_required,
     coalesce(new.raw_user_meta_data->>'municipality', 'Agusan del Norte'),
     nullif(new.raw_user_meta_data->>'phone', '')
   )
@@ -36,6 +44,7 @@ begin
     full_name = excluded.full_name,
     email = excluded.email,
     role = excluded.role,
+    role_setup_required = excluded.role_setup_required,
     municipality = excluded.municipality,
     phone = excluded.phone;
 
@@ -70,7 +79,7 @@ for each row execute function public.sync_auth_user_email();
 insert into public.users (id, full_name, email, role, municipality, phone)
 select
   auth_user.id,
-  coalesce(auth_user.raw_user_meta_data->>'full_name', auth_user.email),
+  coalesce(auth_user.raw_user_meta_data->>'full_name', auth_user.raw_user_meta_data->>'name', auth_user.email),
   lower(auth_user.email),
   case
     when auth_user.raw_user_meta_data->>'role' in ('farmer', 'customer')

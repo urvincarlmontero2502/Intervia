@@ -27,7 +27,9 @@ window.InterviaAPI = {
 
   async request(path, options = {}) {
     const headers = new Headers(options.headers || {})
-    if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+    if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json')
+    }
     const token = this.getToken()
     if (token) headers.set('Authorization', `Bearer ${token}`)
 
@@ -57,6 +59,14 @@ window.InterviaAPI = {
     return this.request(path, { method: 'POST', body: JSON.stringify(body) })
   },
 
+  upload(path, file) {
+    return this.request(path, {
+      method: 'POST',
+      body: file,
+      headers: { 'Content-Type': file.type },
+    })
+  },
+
   put(path, body) {
     return this.request(path, { method: 'PUT', body: JSON.stringify(body) })
   },
@@ -65,8 +75,8 @@ window.InterviaAPI = {
     return this.request(path, { method: 'PATCH', body: JSON.stringify(body) })
   },
 
-  delete(path) {
-    return this.request(path, { method: 'DELETE' })
+  delete(path, body) {
+    return this.request(path, { method: 'DELETE', ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
   },
 }
 
