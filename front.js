@@ -86,7 +86,7 @@ async function submitAuthForm(form, path, body, loadingText) {
   try {
     const session = await api.post(path, body)
     if (session.requiresEmailConfirmation) {
-      alert(session.message)
+      window.InterviaUI.notify(session.message, 'info', { duration: 0 })
       closeModal('signupModal')
       return
     }
@@ -94,7 +94,7 @@ async function submitAuthForm(form, path, body, loadingText) {
     api.setSession(session)
     window.location.href = 'home.html'
   } catch (error) {
-    alert(error.message)
+    window.InterviaUI.notify(error.message, 'error')
   } finally {
     button.disabled = false
     button.textContent = originalText
@@ -113,6 +113,18 @@ function handleLogin(event) {
 function handleSignup(event) {
   event.preventDefault()
   const form = event.currentTarget
+  const phoneField = form.elements.namedItem('phone')
+  phoneField.value = phoneField.value.replace(/\D/g, '')
+  if (!form.checkValidity()) {
+    const invalidField = Array.from(form.elements).find((field) => field.willValidate && !field.validity.valid)
+    const message = invalidField?.name === 'phone'
+      ? 'Enter a phone number using exactly 11 digits.'
+      : invalidField?.validationMessage || 'Please check the highlighted fields.'
+    window.InterviaUI.notify(message, 'warning')
+    invalidField?.focus()
+    return
+  }
+
   return submitAuthForm(form, '/auth/register', {
     full_name: form.elements.namedItem('full_name').value.trim(),
     email: form.elements.namedItem('email').value.trim(),

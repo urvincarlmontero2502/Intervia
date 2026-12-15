@@ -11,6 +11,7 @@
     />
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="front.css" />
+    <link rel="stylesheet" href="feedback.css" />
   </head>
   <body>
     <div id="imageLightbox" class="lightbox-overlay">
@@ -82,7 +83,7 @@
         <h2 class="modal-title">Create Account</h2>
         <p class="modal-subtitle">Join our community of local farmers</p>
 
-        <form id="signupForm" class="auth-form">
+        <form id="signupForm" class="auth-form" novalidate>
           <div class="input-group">
             <label for="signup-name">Full Name</label>
             <input type="text" id="signup-name" name="full_name" placeholder="Your full name" autocomplete="name" required />
@@ -104,7 +105,19 @@
           </div>
           <div class="input-group">
             <label for="signup-phone">Phone Number</label>
-            <input type="tel" id="signup-phone" name="phone" autocomplete="tel" />
+            <input
+              type="tel"
+              id="signup-phone"
+              name="phone"
+              placeholder="09123456789"
+              autocomplete="tel-national"
+              inputmode="numeric"
+              pattern="[0-9]{11}"
+              minlength="11"
+              maxlength="11"
+              title="Enter exactly 11 digits."
+              required
+            />
           </div>
           <div class="input-group">
             <label for="signup-municipality">Municipality</label>
