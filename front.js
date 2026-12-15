@@ -101,6 +101,70 @@ async function submitAuthForm(form, path, body, loadingText) {
   }
 }
 
+async function completeGoogleSignIn() {
+  if (!window.InterviaAuth?.isOAuthCallback()) return
+
+  try {
+    const authSession = await window.InterviaAuth.getSession()
+    if (!authSession) throw new Error('Google did not return an authenticated session')
+
+    const session = {
+      token: authSession.access_token,
+      refreshToken: authSession.refresh_token,
+      expiresAt: authSession.expires_at,
+    }
+    api.setSession(session)
+    const role = sessionStorage.getItem('interviaGoogleSignupRole') || 'customer'
+    const phone = sessionStorage.getItem('interviaGoogleSignupPhone')
+    const { user } = await api.post('/auth/complete-oauth-profile', { role, ...(phone ? { phone } : {}) })
+    api.setSession({ ...session, user })
+    sessionStorage.removeItem('interviaGoogleSignupRole')
+    sessionStorage.removeItem('interviaGoogleSignupPhone')
+    window.location.replace('home.html')
+  } catch (error) {
+    api.clearSession()
+    sessionStorage.removeItem('interviaGoogleSignupRole')
+    sessionStorage.removeItem('interviaGoogleSignupPhone')
+    const { error: signOutError } = await window.InterviaSupabaseClient?.auth.signOut({ scope: 'local' }) || {}
+    if (signOutError) console.error('Could not clear the incomplete Google sign-in session', signOutError)
+    window.InterviaUI.notify(error.message, 'error')
+  }
+}
+
+async function startGoogleSignIn(button) {
+  if (!window.InterviaAuth) {
+    window.InterviaUI.notify('Google sign-in could not be initialized. Check the Supabase frontend configuration.', 'error')
+    return
+  }
+
+  if (button.dataset.googleAuth === 'signup') {
+    const form = document.getElementById('signupForm')
+    const phoneField = form?.elements.namedItem('phone')
+    if (phoneField) phoneField.value = phoneField.value.replace(/\D/g, '')
+    if (!phoneField || !/^[0-9]{11}$/.test(phoneField.value)) {
+      window.InterviaUI.notify('Enter a phone number using exactly 11 digits before continuing with Google.', 'warning')
+      phoneField?.focus()
+      return
+    }
+    const role = form.elements.namedItem('role').value || 'customer'
+    sessionStorage.setItem('interviaGoogleSignupRole', role)
+    sessionStorage.setItem('interviaGoogleSignupPhone', phoneField.value)
+  } else {
+    sessionStorage.removeItem('interviaGoogleSignupRole')
+    sessionStorage.removeItem('interviaGoogleSignupPhone')
+  }
+
+  button.disabled = true
+  try {
+    await window.InterviaAuth.signInWithGoogle()
+  } catch (error) {
+    sessionStorage.removeItem('interviaGoogleSignupRole')
+    sessionStorage.removeItem('interviaGoogleSignupPhone')
+    window.InterviaUI.notify(error.message, 'error')
+    button.disabled = false
+  }
+}
+
 function handleLogin(event) {
   event.preventDefault()
   const form = event.currentTarget
@@ -149,8 +213,12 @@ function closeLightbox() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  void completeGoogleSignIn()
   document.getElementById('loginForm')?.addEventListener('submit', handleLogin)
   document.getElementById('signupForm')?.addEventListener('submit', handleSignup)
+  document.querySelectorAll('[data-google-auth]').forEach((button) => {
+    button.addEventListener('click', () => startGoogleSignIn(button))
+  })
   document.querySelectorAll('[data-open-modal]').forEach((button) => {
     button.addEventListener('click', () => openModal(button.dataset.openModal))
   })

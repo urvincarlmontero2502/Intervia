@@ -66,8 +66,16 @@
             <input type="password" id="login-password" name="password" autocomplete="current-password" required />
           </div>
           <button type="submit" class="btn-signup">Login</button>
-
         </form>
+        <div class="social-auth-section">
+          <div class="social-divider"><span>or</span></div>
+          <div class="social-buttons">
+            <button type="button" class="btn-social google" data-google-auth="login">
+              <img src="images/google.webp" alt="" class="social-icon-img" />
+              Log in with Google
+            </button>
+          </div>
+        </div>
         <p class="switch-text">
           Don't have an account?
           <a href="#" data-auth-switch="signup">Sign Up</a>
@@ -124,8 +132,16 @@
             <input type="text" id="signup-municipality" name="municipality" value="Agusan del Norte" />
           </div>
           <button type="submit" class="btn-signup">Create Account</button>
-
         </form>
+        <div class="social-auth-section">
+          <div class="social-divider"><span>or</span></div>
+          <div class="social-buttons">
+            <button type="button" class="btn-social google" data-google-auth="signup">
+              <img src="images/google.webp" alt="" class="social-icon-img" />
+              Sign up with Google
+            </button>
+          </div>
+        </div>
         <p class="switch-text">
           Already have an account?
           <a href="#" data-auth-switch="login">Login</a>
@@ -134,7 +150,9 @@
     </div>
 
     <script src="frontend-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="api.js"></script>
+    <script src="auth-client.js"></script>
     <script src="front.js"></script>
   </body>
 </html>

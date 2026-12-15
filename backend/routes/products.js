@@ -1,9 +1,30 @@
-import { Router } from 'express'
+import express, { Router } from 'express'
+import { randomUUID } from 'node:crypto'
 import { supabase, asyncRoute } from '../lib/supabase.js'
+import {
+  getOwnedProductImagePath,
+  getProductImageFormat,
+  isOwnedProductImagePath,
+  PRODUCT_IMAGE_BUCKET,
+} from '../lib/productImages.js'
 import { requireAuth, requireRole } from '../middleware/authMiddleware.js'
 import { productSchema, validatePayload } from '../middleware/validatePayload.js'
 
 const router = Router()
+
+async function removeOwnedProductImage(imageUrl, ownerId) {
+  const path = getOwnedProductImagePath(imageUrl, ownerId)
+  if (!path) return null
+
+  try {
+    const { error } = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove([path])
+    if (error) throw error
+    return null
+  } catch (error) {
+    console.error('Could not remove an old product image from Supabase Storage', error)
+    return 'The listing was saved, but its previous image could not be removed from storage.'
+  }
+}
 
 router.get(
   '/',
@@ -20,6 +41,55 @@ router.get(
     const { data, error } = await query
     if (error) return res.status(500).json({ success: false, message: error.message })
     res.json({ success: true, products: data })
+  }),
+)
+
+router.post(
+  '/images',
+  requireAuth,
+  requireRole('farmer'),
+  express.raw({ type: 'image/*', limit: '5mb' }),
+  asyncRoute(async (req, res) => {
+    const contentType = req.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
+    const format = getProductImageFormat(contentType, req.body)
+    if (!format) {
+      return res.status(415).json({ success: false, message: 'Choose a valid JPEG, PNG, or WebP image.' })
+    }
+
+    const path = `products/${req.user.id}/${randomUUID()}.${format.extension}`
+    const { error } = await supabase.storage
+      .from(PRODUCT_IMAGE_BUCKET)
+      .upload(path, req.body, { contentType: format.mimeType, cacheControl: '3600', upsert: false })
+    if (error) {
+      console.error('Product image upload failed', error)
+      return res.status(502).json({
+        success: false,
+        message: 'Image upload failed. Check that the product_uploads bucket is configured.',
+      })
+    }
+
+    const { data } = supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(path)
+    res.status(201).json({ success: true, imageUrl: data.publicUrl, path })
+  }),
+)
+
+router.delete(
+  '/images',
+  requireAuth,
+  requireRole('farmer'),
+  validatePayload({ path: { type: 'string', required: true } }),
+  asyncRoute(async (req, res) => {
+    const { path } = req.body
+    if (!isOwnedProductImagePath(path, req.user.id)) {
+      return res.status(403).json({ success: false, message: 'You can only remove your own uploaded product images.' })
+    }
+
+    const { error } = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove([path])
+    if (error) {
+      console.error('Uploaded product image cleanup failed', error)
+      return res.status(502).json({ success: false, message: 'The uploaded image could not be removed from storage.' })
+    }
+    res.json({ success: true })
   }),
 )
 
@@ -45,6 +115,15 @@ router.put(
   requireRole('farmer'),
   validatePayload(productSchema),
   asyncRoute(async (req, res) => {
+    const { data: existing, error: lookupError } = await supabase
+      .from('products')
+      .select('image_url')
+      .eq('id', req.params.id)
+      .eq('farmer_id', req.user.id)
+      .maybeSingle()
+    if (lookupError) return res.status(400).json({ success: false, message: lookupError.message })
+    if (!existing) return res.status(404).json({ success: false, message: 'Listing not found or not owned by this farmer' })
+
     const { data, error } = await supabase
       .from('products')
       .update({ ...req.body, image_url: req.body.image_url || null })
@@ -54,7 +133,10 @@ router.put(
       .maybeSingle()
     if (error) return res.status(400).json({ success: false, message: error.message })
     if (!data) return res.status(404).json({ success: false, message: 'Listing not found or not owned by this farmer' })
-    res.json({ success: true, product: data })
+    const warning = existing.image_url !== data.image_url
+      ? await removeOwnedProductImage(existing.image_url, req.user.id)
+      : null
+    res.json({ success: true, product: data, ...(warning ? { warning } : {}) })
   }),
 )
 
@@ -68,7 +150,7 @@ router.delete(
       .delete()
       .eq('id', req.params.id)
       .eq('farmer_id', req.user.id)
-      .select('id')
+      .select('id, image_url')
       .maybeSingle()
     if (error) {
       if (error.code === '23503') {
@@ -77,7 +159,8 @@ router.delete(
       return res.status(400).json({ success: false, message: error.message })
     }
     if (!data) return res.status(404).json({ success: false, message: 'Listing not found or not owned by this farmer' })
-    res.json({ success: true })
+    const warning = await removeOwnedProductImage(data.image_url, req.user.id)
+    res.json({ success: true, ...(warning ? { warning } : {}) })
   }),
 )
 

@@ -2356,9 +2356,20 @@ body {
   background: #f0fdf4;
 }
 
-/* Hide input */
 .photo-upload-box input[type='file'] {
-  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.photo-upload-box:focus-within {
+  outline: 3px solid rgba(30, 92, 58, 0.3);
+  outline-offset: 3px;
 }
 
 /* Icon and Text */
@@ -2384,6 +2395,30 @@ body {
   height: 100%;
   object-fit: cover; /* This ensures the wide photo doesn't look stretched */
   z-index: 10;
+}
+
+.photo-upload-help {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.image-remove-btn {
+  display: inline-flex;
+  margin-top: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.image-remove-btn:hover {
+  color: #8f1b13;
+  text-decoration: underline;
 }
 
 /* --- MY ORDERS SECTION --- */
