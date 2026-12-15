@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   getOwnedProductImagePath,
+  getOwnedProfileImagePath,
   getProductImageFormat,
+  isOwnedProfileImagePath,
   isOwnedProductImagePath,
 } from '../lib/productImages.js'
 
@@ -33,4 +35,18 @@ test('extracts owned image paths only from this public bucket', () => {
   assert.equal(getOwnedProductImagePath(imageUrl, farmerId, projectUrl), `products/${farmerId}/3ce26f30-186c-4c66-8b74-4d15b9f4d36a.jpg`)
   assert.equal(getOwnedProductImagePath(imageUrl.replace('product_uploads', 'other-bucket'), farmerId, projectUrl), null)
   assert.equal(getOwnedProductImagePath(imageUrl, 'another-farmer', projectUrl), null)
+})
+
+test('only accepts profile image paths belonging to the authenticated user', () => {
+  const path = `profiles/${farmerId}/3ce26f30-186c-4c66-8b74-4d15b9f4d36a.webp`
+  assert.equal(isOwnedProfileImagePath(path, farmerId), true)
+  assert.equal(isOwnedProfileImagePath(path, 'another-user'), false)
+  assert.equal(isOwnedProfileImagePath(`profiles/${farmerId}/../secret.jpg`, farmerId), false)
+})
+
+test('extracts owned profile images only from this public bucket', () => {
+  const imageUrl = `${projectUrl}/storage/v1/object/public/product_uploads/profiles/${farmerId}/3ce26f30-186c-4c66-8b74-4d15b9f4d36a.jpg`
+  assert.equal(getOwnedProfileImagePath(imageUrl, farmerId, projectUrl), `profiles/${farmerId}/3ce26f30-186c-4c66-8b74-4d15b9f4d36a.jpg`)
+  assert.equal(getOwnedProfileImagePath(imageUrl.replace('product_uploads', 'other-bucket'), farmerId, projectUrl), null)
+  assert.equal(getOwnedProfileImagePath(imageUrl, 'another-user', projectUrl), null)
 })

@@ -18,11 +18,11 @@ Apply this revised schema to a fresh database. If you already installed the earl
 
 ### Product image uploads
 
-Create a Supabase Storage bucket named `product_uploads` with **Public bucket** enabled, a **5 MB** file-size limit, and MIME types limited to `image/jpeg`, `image/png`, and `image/webp`. Leave object versioning off. Images are public to read so product listings can display them; uploads and removals go through the Render API and require an authenticated farmer account.
+Create a Supabase Storage bucket named `product_uploads` with **Public bucket** enabled, a **5 MB** file-size limit, and MIME types limited to `image/jpeg`, `image/png`, and `image/webp`. Leave object versioning off. Images are public to read so product listings and profile photos can display them; product uploads require an authenticated farmer account, while profile-photo uploads require the authenticated user to own the profile.
 
 ### Enable Google sign-in
 
-Before enabling Google sign-in on an existing database, run the current `supabase/schema.sql` in the SQL Editor. It adds the one-time profile setup flag used for new Google accounts.
+Before enabling Google sign-in or profile-photo uploads on an existing database, run the current `supabase/schema.sql` in the SQL Editor. It adds the one-time profile setup flag and the profile photo URL column.
 
 1. In Supabase, open **Authentication → Sign In / Providers → Google** and enable Google. Add the Google OAuth Client ID and Client Secret from Google Cloud; Supabase shows the callback URL to add under the Google OAuth client's authorized redirect URIs.
 2. In Google Cloud, add your site origins (local `http://localhost:5500` and `https://intervialocal.vercel.app`) as authorized JavaScript origins.
