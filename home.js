@@ -597,6 +597,48 @@ function handleProfileUpdate(event) {
     .finally(() => { button.disabled = false })
 }
 
+function updateProfilePhoto(url) {
+  const imageUrl = url || 'images/farmer.jpg'
+  document.getElementById('userProfileImage').src = imageUrl
+  document.getElementById('sidebarAvatar').src = imageUrl
+}
+
+async function handleProfilePhotoSelection(event) {
+  const input = event.currentTarget
+  const file = input.files[0]
+  if (!file) return
+  if (!PRODUCT_IMAGE_TYPES.has(file.type)) {
+    input.value = ''
+    window.InterviaUI.notify('Choose a JPEG, PNG, or WebP profile photo.', 'warning')
+    return
+  }
+  if (file.size > MAX_PRODUCT_IMAGE_SIZE) {
+    input.value = ''
+    window.InterviaUI.notify('Profile photos must be 5 MB or smaller.', 'warning')
+    return
+  }
+
+  const button = document.querySelector('[data-action="change-profile-photo"]')
+  const previewUrl = URL.createObjectURL(file)
+  button.disabled = true
+  updateProfilePhoto(previewUrl)
+  try {
+    const result = await api.upload(`/users/${encodeURIComponent(currentUser.id)}/avatar`, file)
+    currentUser = result.user
+    api.setSession({ ...api.getSession(), user: result.user })
+    updateProfilePhoto(result.user.avatar_url)
+    if (result.warning) window.InterviaUI.notify(result.warning, 'warning')
+    window.InterviaUI.notify('Profile photo updated.', 'success')
+  } catch (error) {
+    updateProfilePhoto(currentUser.avatar_url)
+    window.InterviaUI.notify(error.message, 'error')
+  } finally {
+    URL.revokeObjectURL(previewUrl)
+    input.value = ''
+    button.disabled = false
+  }
+}
+
 document.addEventListener('click', (event) => {
   const view = event.target.closest('[data-view]')
   if (view) {
@@ -621,6 +663,7 @@ document.addEventListener('click', (event) => {
   if (action === 'toggle-cart') toggleCart()
   if (action === 'toggle-messages') toggleMessagePopup(event)
   if (action === 'account-center') showAccountCenter()
+  if (action === 'change-profile-photo') document.getElementById('profilePhotoInput').click()
   if (action === 'logout') handleLogout(event)
   if (action === 'open-post-modal') openPostModal()
   if (action === 'close-post-modal') closePostModal()
@@ -653,6 +696,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('profileEmail').value = currentUser.email
   document.getElementById('profilePhone').value = currentUser.phone || ''
   document.getElementById('profileMunicipality').value = currentUser.municipality || ''
+  updateProfilePhoto(currentUser.avatar_url)
   document.getElementById('deliveryContact').value = currentUser.phone || ''
   document.getElementById('profileRole').textContent = currentUser.role === 'farmer' ? 'Farmer account' : 'Customer account'
   document.querySelector('.nav-status').textContent = currentUser.role === 'farmer' ? 'Farmer account' : 'Customer account'
@@ -669,6 +713,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('postHarvestForm').addEventListener('submit', handlePostHarvest)
   document.querySelector('.settings-form').addEventListener('submit', handleProfileUpdate)
+  document.getElementById('profilePhotoInput').addEventListener('change', handleProfilePhotoSelection)
   document.getElementById('confirmAddBtn').addEventListener('click', confirmAdd)
   document.getElementById('post-image').addEventListener('change', handleProductImageSelection)
   document.getElementById('clear-post-image').addEventListener('click', clearProductImage)

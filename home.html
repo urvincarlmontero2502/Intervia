@@ -158,7 +158,21 @@
                     style="display: none"
                   ></i>
                 </div>
-
+                <button
+                  type="button"
+                  class="change-photo-btn"
+                  data-action="change-profile-photo"
+                  aria-label="Change profile photo"
+                  title="Change profile photo"
+                >
+                  <i data-lucide="camera"></i>
+                </button>
+                <input
+                  type="file"
+                  id="profilePhotoInput"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                />
               </div>
               <div class="profile-meta">
                 <h2 id="profileName"></h2>

@@ -46,3 +46,28 @@ export function getOwnedProductImagePath(imageUrl, ownerId, supabaseUrl = proces
     return null
   }
 }
+
+export function isOwnedProfileImagePath(path, ownerId) {
+  if (typeof path !== 'string') return false
+  const segments = path.split('/')
+  return segments.length === 3
+    && segments[0] === 'profiles'
+    && segments[1] === ownerId
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp)$/i.test(segments[2])
+}
+
+export function getOwnedProfileImagePath(imageUrl, ownerId, supabaseUrl = process.env.SUPABASE_URL) {
+  if (typeof imageUrl !== 'string' || typeof supabaseUrl !== 'string') return null
+
+  try {
+    const url = new URL(imageUrl)
+    const projectUrl = new URL(supabaseUrl)
+    const prefix = `${projectUrl.pathname.replace(/\/$/, '')}/storage/v1/object/public/${PRODUCT_IMAGE_BUCKET}/`
+    if (url.origin !== projectUrl.origin || url.search || url.hash || !url.pathname.startsWith(prefix)) return null
+
+    const path = url.pathname.slice(prefix.length).split('/').map(decodeURIComponent).join('/')
+    return isOwnedProfileImagePath(path, ownerId) ? path : null
+  } catch {
+    return null
+  }
+}

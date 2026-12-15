@@ -8,11 +8,14 @@ create table if not exists public.users (
   role_setup_required boolean not null default false,
   municipality text not null default 'Agusan del Norte',
   phone text,
+  avatar_url text,
   created_at timestamptz not null default now()
 );
 
 alter table public.users
   add column if not exists role_setup_required boolean not null default false;
+alter table public.users
+  add column if not exists avatar_url text;
 
 create or replace function public.handle_new_auth_user()
 returns trigger
