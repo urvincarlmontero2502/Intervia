@@ -14,16 +14,19 @@ if (!process.env.WEBHOOK_SECRET) throw new Error('WEBHOOK_SECRET must be configu
 
 const app = express()
 const port = Number(process.env.PORT) || 5000
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:5500')
-  .split(',')
-  .map((origin) => origin.trim())
+const allowedOrigins = new Set([
+  'https://intervialocal.vercel.app',
+  ...(process.env.FRONTEND_ORIGIN || 'http://localhost:5500')
+    .split(',')
+    .map((origin) => origin.trim()),
+])
 
 app.disable('x-powered-by')
 app.set('trust proxy', 1)
 app.use(helmet({ contentSecurityPolicy: false }))
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return callback(null, true)
+    if (!origin || allowedOrigins.has('*') || allowedOrigins.has(origin)) return callback(null, true)
     callback(new Error('Origin is not allowed by CORS'))
   },
 }))
