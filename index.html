@@ -12,10 +12,10 @@
     <link rel="stylesheet" href="front.css" />
   </head>
   <body>
-    <div id="imageLightbox" class="lightbox-overlay" onclick="closeLightbox(event)">
-      <span class="lightbox-close" onclick="closeLightbox()">&times;</span>
-      <img class="lightbox-content" id="inspectedImage" onclick="event.stopPropagation()" />
-      <div id="lightboxCaption" onclick="event.stopPropagation()"></div>
+    <div id="imageLightbox" class="lightbox-overlay">
+      <span class="lightbox-close" id="lightboxClose">&times;</span>
+      <img class="lightbox-content" id="inspectedImage" />
+      <div id="lightboxCaption"></div>
     </div>
 
     <nav class="navbar">
@@ -31,8 +31,8 @@
       </div>
 
       <div class="nav-auth-buttons">
-        <button class="btn-login-outline" onclick="openModal('loginModal')">Login</button>
-        <button class="btn-signup" onclick="openModal('signupModal')">Sign Up</button>
+        <button class="btn-login-outline" type="button" data-open-modal="loginModal">Login</button>
+        <button class="btn-signup" type="button" data-open-modal="signupModal">Sign Up</button>
       </div>
     </nav>
 
@@ -48,95 +48,79 @@
 
     <div id="loginModal" class="modal-overlay">
       <div class="modal-content">
-        <button class="close-modal" onclick="closeModal('loginModal')">
+        <button class="close-modal" type="button" data-close-modal="loginModal">
           <i data-lucide="x"></i>
         </button>
         <h2 class="modal-title">Join Intervia</h2>
         <p class="modal-subtitle">One account to buy fresh or sell your harvest.</p>
 
-        <form class="auth-form" onsubmit="handleLogin(event)">
+        <form id="loginForm" class="auth-form">
           <div class="input-group">
-            <label for="login-username">Username</label>
-            <input type="text" id="login-username" placeholder="Enter your username" required />
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" name="email" placeholder="you@example.com" autocomplete="email" required />
           </div>
           <div class="input-group">
-            <label>Password</label>
-            <input type="password" placeholder="••••••••" required />
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" name="password" autocomplete="current-password" required />
           </div>
           <button type="submit" class="btn-signup">Login</button>
 
-          <div class="social-auth-section">
-            <div class="social-divider">
-              <span>or continue with</span>
-            </div>
-
-            <div class="social-buttons">
-              <button type="button" class="btn-social google">
-                <img src="images/google.webp" alt="Google" class="social-icon-img" />
-                <span>Google</span>
-              </button>
-
-              <button type="button" class="btn-social facebook">
-                <img src="images/facebook.webp" alt="Facebook" class="social-icon-img" />
-                <span>Facebook</span>
-              </button>
-            </div>
-          </div>
         </form>
         <p class="switch-text">
           Don't have an account?
-          <a href="javascript:void(0)" onclick="openSignupFromLogin()">Sign Up</a>
+          <a href="#" data-auth-switch="signup">Sign Up</a>
         </p>
       </div>
     </div>
 
     <div id="signupModal" class="modal-overlay">
       <div class="modal-content">
-        <button class="close-modal" onclick="closeModal('signupModal')">
+        <button class="close-modal" type="button" data-close-modal="signupModal">
           <i data-lucide="x"></i>
         </button>
         <h2 class="modal-title">Create Account</h2>
         <p class="modal-subtitle">Join our community of local farmers</p>
 
-        <form class="auth-form" onsubmit="handleLogin(event)">
+        <form id="signupForm" class="auth-form">
           <div class="input-group">
-            <label for="username">Username</label>
-            <input type="text" id="username" placeholder="Create a unique username" required />
+            <label for="signup-name">Full Name</label>
+            <input type="text" id="signup-name" name="full_name" placeholder="Your full name" autocomplete="name" required />
           </div>
           <div class="input-group">
-            <label>Password</label>
-            <input type="password" placeholder="Min. 8 characters" required />
+            <label for="signup-email">Email Address</label>
+            <input type="email" id="signup-email" name="email" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+          <div class="input-group">
+            <label for="signup-password">Password</label>
+            <input type="password" id="signup-password" name="password" minlength="8" autocomplete="new-password" required />
+          </div>
+          <div class="input-group">
+            <label for="signup-role">Account Type</label>
+            <select id="signup-role" name="role" required>
+              <option value="customer">Customer</option>
+              <option value="farmer">Farmer</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="signup-phone">Phone Number</label>
+            <input type="tel" id="signup-phone" name="phone" autocomplete="tel" />
+          </div>
+          <div class="input-group">
+            <label for="signup-municipality">Municipality</label>
+            <input type="text" id="signup-municipality" name="municipality" value="Agusan del Norte" />
           </div>
           <button type="submit" class="btn-signup">Create Account</button>
 
-          <div class="social-auth-section">
-            <div class="social-divider">
-              <span>or continue with</span>
-            </div>
-
-            <div class="social-buttons">
-              <button type="button" class="btn-social google">
-                <img src="images/google.webp" alt="Google" class="social-icon-img" />
-                <span>Google</span>
-              </button>
-
-              <button type="button" class="btn-social facebook">
-                <img src="images/facebook.webp" alt="Facebook" class="social-icon-img" />
-                <span>Facebook</span>
-              </button>
-            </div>
-          </div>
         </form>
         <p class="switch-text">
           Already have an account?
-          <a href="javascript:void(0)" onclick="openLoginFromSignup()">Login</a>
+          <a href="#" data-auth-switch="login">Login</a>
         </p>
       </div>
     </div>
 
+    <script src="frontend-config.js"></script>
+    <script src="api.js"></script>
     <script src="front.js"></script>
-    <script>
-      lucide.createIcons()
-    </script>
   </body>
 </html>

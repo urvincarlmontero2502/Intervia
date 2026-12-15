@@ -1,0 +1,78 @@
+# Intervia
+
+Intervia is a vanilla HTML/CSS/JavaScript marketplace with an Express API on Render and Supabase for Auth, PostgreSQL, and Realtime. The browser uses the Supabase anon key only for authenticated Realtime subscriptions; all database reads and writes go through the API. Never expose the Supabase service-role key in frontend code.
+
+## Requirements
+
+- Node.js 20 or newer
+- A Supabase project
+- A Render account for the API and a Vercel account for the static frontend
+
+## Supabase setup
+
+1. Run `supabase/schema.sql` in the Supabase SQL Editor. It creates the profile trigger for Supabase Auth, marketplace tables, database functions, row-level policies, and enables Realtime updates for orders.
+2. Register a farmer account after starting the app, then run `supabase/schema.sql` again to seed the sample produce listings against that real farmer account.
+3. Keep Supabase email confirmation enabled or disabled according to your project settings. When confirmation is enabled, new users must confirm their email before signing in.
+
+Apply this revised schema to a fresh database. If you already installed the earlier custom-password schema, migrate or reset it first; its accounts are not automatically converted to Supabase Auth users.
+
+## Run locally
+
+Copy `backend/.env.example` to `backend/.env`. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and a separate random `WEBHOOK_SECRET`. The service-role key stays in the backend environment only.
+
+Set the public values in `frontend-config.js`:
+
+```js
+window.INTERVIA_API_BASE_URL = 'http://localhost:5000/api'
+window.INTERVIA_SUPABASE_URL = 'https://your-project.supabase.co'
+window.INTERVIA_SUPABASE_ANON_KEY = 'your-supabase-anon-key'
+```
+
+In one terminal, start the API:
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+In a second terminal at the repository root, serve the static frontend:
+
+```powershell
+python -m http.server 5500
+```
+
+Open `http://localhost:5500`. The API allows this local origin by default.
+
+## Deploy
+
+### Frontend on Vercel
+
+Import the repository into Vercel as a static site, using the repository root as the project root and no build command. Before deploying, set `frontend-config.js` to the Render API URL (`https://<render-service>/api`), your Supabase project URL, and the Supabase anon/publishable key. These frontend values are public; do not put the service-role key here.
+
+### API on Render
+
+Create a Web Service from this repository:
+
+- **Root Directory:** `backend`
+- **Build Command:** `npm install`
+- **Start Command:** `npm start`
+
+Set these Render environment variables:
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `WEBHOOK_SECRET` (use a long, unique random value)
+- `FRONTEND_ORIGIN` (the Vercel site origin, e.g. `https://your-site.vercel.app`; comma-separate any additional allowed origins)
+
+Render supplies `PORT`. The API health check is `GET /api/health`.
+
+## Order status updates
+
+For Supabase Database Webhooks, listen for `UPDATE` events on `public.orders` and send them to `POST https://<render-service>/webhooks/order-status`. Configure the request header `x-webhook-secret` with the same value as Render's `WEBHOOK_SECRET`. Internal seller status changes are logged by the database function; the webhook's unique notification key makes duplicate events safe.
+
+Customer order updates are delivered through Supabase Realtime, not polling. The schema adds `public.orders` to the `supabase_realtime` publication and limits authenticated row visibility to the order's customer or farmer.
+
+Each checkout has a shared `checkout_id` returned as `orderId`; its product rows remain individually manageable by their respective farmers.

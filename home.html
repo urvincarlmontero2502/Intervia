@@ -12,42 +12,42 @@
     <link rel="stylesheet" href="home.css" />
   </head>
   <body>
-    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
 
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header" style="position: relative">
         <a href="home.html" class="logo">Intervia</a>
 
         <!-- CLOSE BUTTON -->
-        <button class="close-sidebar-btn" onclick="toggleSidebar()">
+        <button class="close-sidebar-btn" type="button" data-action="toggle-sidebar">
           <i data-lucide="x"></i>
         </button>
       </div>
 
       <nav class="sidebar-menu">
-        <a href="#" id="nav-marketplace" class="menu-item active" onclick="showMarketplace()">
+        <a href="#" id="nav-marketplace" class="menu-item active" data-view="marketplace">
           <i data-lucide="layout-grid"></i> Marketplace
         </a>
-        <a href="#" id="nav-myorders" class="menu-item" onclick="showMyOrders()">
+        <a href="#" id="nav-myorders" class="menu-item" data-view="orders">
           <i data-lucide="shopping-bag"></i> My Orders
         </a>
 
         <div class="menu-divider"></div>
         <p class="menu-label">Seller Tools</p>
-        <a href="#" class="menu-item seller-highlight" onclick="openPostModal()">
+        <a href="#" class="menu-item seller-highlight seller-only" data-action="open-post-modal">
           <i data-lucide="plus-circle"></i> Post Harvest
         </a>
-        <a href="#" id="nav-myshop" class="menu-item" onclick="showMyShop()">
+        <a href="#" id="nav-myshop" class="menu-item seller-only" data-view="shop">
           <i data-lucide="store"></i> My Shop
         </a>
 
-        <a href="#" id="nav-marketvalues" class="menu-item" onclick="showMarketValues()">
+        <a href="#" id="nav-marketvalues" class="menu-item customer-only" data-view="market-values">
           <i data-lucide="trending-up"></i> Market Prices
         </a>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="user-info" style="cursor: pointer" onclick="showAccountCenter()">
+        <div class="user-info" style="cursor: pointer" data-action="account-center">
           <div class="nav-avatar-container">
             <img
               src="images/farmer.jpg"
@@ -64,48 +64,43 @@
             />
           </div>
           <div>
-            <p class="nav-username">Juan2026</p>
+            <p class="nav-username"></p>
             <p class="nav-status">Verified Seller</p>
           </div>
         </div>
-        <a href="#" class="logout-link" onclick="handleLogout(event)">
+        <a href="#" class="logout-link" data-action="logout">
           <i data-lucide="log-out"></i> Logout
         </a>
       </div>
     </aside>
 
-    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <div id="sidebarOverlay" class="sidebar-overlay" data-action="toggle-sidebar"></div>
 
     <main class="main-wrapper">
       <header class="home-header">
-        <button class="mobile-burger-trigger" onclick="toggleSidebar()">
+        <button class="mobile-burger-trigger" type="button" data-action="toggle-sidebar">
           <i data-lucide="menu"></i>
         </button>
 
         <div class="search-container">
           <i data-lucide="search"></i>
-          <input type="text" placeholder="Search vegetables..." />
+          <input type="search" id="mainSearch" placeholder="Search vegetables..." />
         </div>
 
         <div class="header-actions">
-          <button class="icon-btn cart-btn" onclick="toggleCart()">
+          <button class="icon-btn cart-btn" type="button" data-action="toggle-cart">
             <i data-lucide="shopping-basket"></i>
             <span id="cart-badge" class="cart-badge">0</span>
           </button>
 
           <div class="message-dropdown-container">
-            <button class="icon-btn" onclick="toggleMessagePopup(event)">
+            <button class="icon-btn" type="button" data-action="toggle-messages">
               <i data-lucide="message-square"></i>
             </button>
 
             <div id="messageDropdown" class="messenger-popup">
               <div class="messenger-header">
-                <h2>Chats</h2>
-              </div>
-
-              <div class="messenger-search">
-                <i data-lucide="search"></i>
-                <input type="text" placeholder="Search Messages" />
+                <h2>Order Updates</h2>
               </div>
 
               <div class="messenger-list" id="messengerList"></div>
@@ -117,17 +112,17 @@
       <section class="content-body">
         <div id="marketplaceSection">
           <div class="welcome-banner">
-            <h1>Welcome back, Juan! 👋</h1>
-            <p>There are 12 new harvests available in <b>Jabonga</b> today.</p>
+            <h1>Welcome back, <span id="welcomeName">there</span>! 👋</h1>
+            <p>Browse live harvest listings from local farmers.</p>
           </div>
 
           <div class="filter-bar">
-            <button class="filter-chip active" onclick="filterCategory('All', this)">All</button>
-            <button class="filter-chip" onclick="filterCategory('Vegetable', this)">
+            <button class="filter-chip active" type="button" data-category="All">All</button>
+            <button class="filter-chip" type="button" data-category="Vegetable">
               Vegetables
             </button>
-            <button class="filter-chip" onclick="filterCategory('Fruit', this)">Fruits</button>
-            <button class="filter-chip" onclick="filterCategory('Spice', this)">Spice</button>
+            <button class="filter-chip" type="button" data-category="Fruit">Fruits</button>
+            <button class="filter-chip" type="button" data-category="Spice">Spice</button>
           </div>
 
           <div class="product-grid" id="homeProductGrid"></div>
@@ -136,10 +131,12 @@
         <div id="myshopSection" style="display: none">
           <div class="welcome-banner">
             <h1>My Shop 🏠</h1>
-            <p>Manage your active listings in <b>Jabonga</b>.</p>
+            <p>Manage your active harvest listings and customer orders.</p>
           </div>
 
           <div class="product-grid" id="myShopGrid"></div>
+          <h2 class="section-title">Customer Orders</h2>
+          <div class="product-grid" id="sellerOrdersGrid"></div>
         </div>
 
         <div id="accountCenter" class="account-settings" style="display: none">
@@ -150,10 +147,6 @@
                   <img
                     id="userProfileImage"
                     src="images/farmer.jpg"
-                    onerror="
-                      this.style.display = 'none'
-                      document.getElementById('defaultUserIcon').style.display = 'block'
-                    "
                     alt="Profile"
                   />
                   <i
@@ -164,25 +157,10 @@
                   ></i>
                 </div>
 
-                <input
-                  type="file"
-                  id="imageUpload"
-                  accept="image/*"
-                  style="display: none"
-                  onchange="previewImage(event)"
-                />
-
-                <button
-                  class="change-photo-btn"
-                  onclick="document.getElementById('imageUpload').click()"
-                  type="button"
-                >
-                  <i data-lucide="camera" style="width: 16px"></i>
-                </button>
               </div>
               <div class="profile-meta">
-                <h2>Juan2026</h2>
-                <span class="badge-verified">Verified Seller</span>
+                <h2 id="profileName"></h2>
+                <span class="badge-verified" id="profileRole"></span>
               </div>
             </div>
 
@@ -190,27 +168,27 @@
               <div class="form-row">
                 <div class="input-group">
                   <label>Full Name</label>
-                  <input type="text" value="Juan Dela Cruz" />
+                  <input type="text" id="profileFullName" name="full_name" required />
                 </div>
                 <div class="input-group">
                   <label>Email Address</label>
-                  <input type="email" value="juan.jabonga@email.com" />
+                  <input type="email" id="profileEmail" name="email" required />
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="input-group">
                   <label>Phone Number</label>
-                  <input type="text" value="+63 912 345 6789" />
+                  <input type="tel" id="profilePhone" name="phone" />
                 </div>
                 <div class="input-group">
-                  <label>Farm Location</label>
-                  <input type="text" value="Poblacion, Jabonga" />
+                  <label>Municipality</label>
+                  <input type="text" id="profileMunicipality" name="municipality" />
                 </div>
               </div>
 
               <div class="settings-actions" style="margin-top: 20px">
-                <button type="button" class="btn-save">Update Profile</button>
+                <button type="submit" class="btn-save">Update Profile</button>
               </div>
             </form>
           </div>
@@ -219,17 +197,18 @@
         <div id="myOrdersSection" style="display: none">
           <div class="welcome-banner">
             <h1>My Orders 📦</h1>
-            <p>Track your recent purchases from Jabonga farmers.</p>
+            <p>Track your recent purchases and delivery status.</p>
           </div>
 
           <div id="myOrdersGrid" class="products-grid"></div>
+          <div id="orderNotifications"></div>
         </div>
       </section>
 
       <section id="marketValuesSection" style="display: none">
         <div class="welcome-banner">
           <h1>Current Market Values 📊</h1>
-          <p>Daily price monitoring for Jabonga & Kitcharao districts.</p>
+          <p>Current prices listed by local farmers.</p>
         </div>
 
         <div id="marketValuesGrid" class="product-grid"></div>
@@ -239,27 +218,27 @@
     <div id="postModal" class="modal-overlay" style="display: none">
       <div class="modal-content post-modal">
         <div class="modal-header">
-          <h2 class="modal-title">Post New Harvest</h2>
-          <button class="close-modal" onclick="closePostModal()">
+          <h2 class="modal-title" id="post-modal-title">Post New Harvest</h2>
+          <button class="close-modal" type="button" data-action="close-post-modal">
             <i data-lucide="x"></i>
           </button>
         </div>
 
-        <form id="postHarvestForm" class="auth-form" onsubmit="handlePostHarvest(event)">
+        <form id="postHarvestForm" class="auth-form">
           <div class="input-group">
             <label>Product Name</label>
-            <input type="text" id="post-name" placeholder="e.g., Fresh Ginger" required />
+            <input type="text" id="post-name" name="name" placeholder="e.g., Fresh Ginger" required />
           </div>
 
           <div class="form-row">
             <div class="input-group">
               <label>Price (₱)</label>
-              <input type="text" id="post-price" placeholder="e.g., 50/kg" required />
+              <input type="number" id="post-price" name="price_per_unit" min="0.01" step="0.01" placeholder="e.g., 50" required />
             </div>
             <div class="input-group">
               <label>Category</label>
               <div class="flat-select-wrapper">
-                <select id="post-cat" class="flat-select" required>
+                <select id="post-cat" name="category" class="flat-select" required>
                   <option value="" disabled selected>Select category</option>
                   <option value="Vegetable">Vegetable</option>
                   <option value="Fruit">Fruit</option>
@@ -271,23 +250,43 @@
             </div>
           </div>
 
-          <div class="input-group">
-            <label>Product Photo</label>
-            <div
-              class="photo-upload-box"
-              onclick="document.getElementById('post-img-file').click()"
-            >
-              <i data-lucide="camera"></i>
-              <span>Add Photo</span>
-              <input
-                type="file"
-                id="post-img-file"
-                accept="image/*"
-                style="display: none"
-                onchange="previewImage(event)"
-              />
-              <img id="post-img-preview" class="upload-preview-img" />
+          <div class="form-row">
+            <div class="input-group">
+              <label>Unit</label>
+              <select name="unit" class="flat-select" required>
+                <option value="kg">kg</option>
+                <option value="bundle">bundle</option>
+                <option value="pack">pack</option>
+                <option value="piece">piece</option>
+              </select>
             </div>
+            <div class="input-group">
+              <label>Available Quantity</label>
+              <input type="number" name="stock_quantity" min="0" step="1" required />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="post-image">Product Image</label>
+            <select id="post-image" name="image_url" class="flat-select">
+              <option value="">No image</option>
+              <option value="images/Mango.jpg">Mango</option>
+              <option value="images/ampalaya.png">Ampalaya</option>
+              <option value="images/batong.webp">Batong</option>
+              <option value="images/calamansi.webp">Calamansi</option>
+              <option value="images/carrot.jpg">Carrot</option>
+              <option value="images/ginger2.jpg">Ginger</option>
+              <option value="images/grapes.jpg">Grapes</option>
+              <option value="images/laboyo.jpg">Siling Labuyo</option>
+              <option value="images/luya.webp">Luya</option>
+              <option value="images/okra.jpg">Okra</option>
+              <option value="images/papaya.jpg">Papaya</option>
+              <option value="images/saba.webp">Saba</option>
+              <option value="images/sibuyas.jpg">Sibuyas</option>
+              <option value="images/sweet_potato.jpg">Sweet Potato</option>
+              <option value="images/talong.webp">Talong</option>
+            </select>
+            <img id="post-img-preview" class="upload-preview-img" alt="Product image preview" style="display:none;max-width:180px;margin-top:12px;" />
           </div>
 
           <button type="submit" class="btn-signup" id="post-submit-btn">List Harvest</button>
@@ -301,7 +300,7 @@
           <h3 class="cart-title-main">My Basket</h3>
           <span class="cart-item-count" id="cartCountLabel">0 ITEMS</span>
         </div>
-        <button class="btn-close-flat" onclick="toggleCart()">
+        <button class="btn-close-flat" type="button" data-action="toggle-cart">
           <i data-lucide="x"></i>
         </button>
       </div>
@@ -314,6 +313,14 @@
       </div>
 
       <div class="cart-footer">
+        <label class="input-group" for="deliveryInfo">
+          <span>Delivery Address</span>
+          <input type="text" id="deliveryInfo" placeholder="Enter your delivery address" autocomplete="street-address" required />
+        </label>
+        <label class="input-group" for="deliveryContact">
+          <span>Delivery Contact</span>
+          <input type="tel" id="deliveryContact" placeholder="Enter your contact number" autocomplete="tel" required />
+        </label>
         <div class="summary-card">
           <div class="summary-line">
             <span>Subtotal</span>
@@ -321,14 +328,14 @@
           </div>
           <div class="summary-line">
             <span>Delivery Fee</span>
-            <span>₱25.00</span>
+            <span>₱0.00</span>
           </div>
           <div class="summary-line total">
             <span>Total Amount</span>
             <span id="cartTotalAmount">₱0.00</span>
           </div>
         </div>
-        <button class="btn-checkout-modern" onclick="processCheckout()">
+        <button class="btn-checkout-modern" type="button" data-action="checkout">
           Place Order <i data-lucide="arrow-right"></i>
         </button>
       </div>
@@ -338,7 +345,7 @@
       <div class="modal-content qty-modal">
         <div class="modal-header">
           <h2 class="modal-title">Add to Basket</h2>
-          <button class="close-modal" onclick="closeQtyModal()">
+          <button class="close-modal" type="button" data-action="close-qty-modal">
             <i data-lucide="x"></i>
           </button>
         </div>
@@ -363,7 +370,8 @@
           <div class="qty-control" style="display: flex; align-items: center; gap: 15px">
             <button
               class="qty-btn"
-              onclick="adjustQty(-1)"
+              data-action="adjust-qty"
+              data-amount="-1"
               type="button"
               style="
                 padding: 8px;
@@ -391,7 +399,8 @@
             />
             <button
               class="qty-btn"
-              onclick="adjustQty(1)"
+              data-action="adjust-qty"
+              data-amount="1"
               type="button"
               style="
                 padding: 8px;
@@ -410,15 +419,16 @@
       </div>
     </div>
 
-    <div id="imageLightbox" class="lightbox-overlay" onclick="closeLightbox()">
-      <span class="lightbox-close" onclick="closeLightbox()">&times;</span>
+    <div id="imageLightbox" class="lightbox-overlay">
+      <span class="lightbox-close" id="lightboxClose">&times;</span>
       <img class="lightbox-content" id="inspectedImage" />
       <div id="lightboxCaption"></div>
     </div>
 
+    <script src="frontend-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="api.js"></script>
+    <script src="realtime.js"></script>
     <script src="home.js"></script>
-    <script>
-      lucide.createIcons()
-    </script>
   </body>
 </html>

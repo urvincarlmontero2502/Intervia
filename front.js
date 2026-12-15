@@ -1,198 +1,73 @@
-const availableProducts = [
-  {
-    id: 1,
-    name: 'Sweet Potato (Kamote)',
-    price: '₱80/kg',
-    img: 'images/sweet_potato.jpg',
-    seller: 'Mang Jun',
-    location: 'Jabonga',
-    cat: 'Fruit',
-  },
-  {
-    id: 2,
-    name: 'Banana (Saba)',
-    price: '₱45/bundle',
-    img: 'images/saba.webp',
-    seller: 'Aling Nena',
-    location: 'Kitcharao',
-    cat: 'Fruit',
-  },
-  {
-    id: 3,
-    name: 'Carabao Mango',
-    price: '₱140/kg',
-    img: 'images/Mango.jpg',
-    seller: 'Tatay Mario',
-    location: 'Butuan City',
-    cat: 'Fruit',
-  },
-  {
-    id: 4,
-    name: 'Carrots',
-    price: '₱75/kg',
-    img: 'images/carrot.jpg',
-    seller: 'Farmer Ben',
-    location: 'Santiago',
-    cat: 'Vegetable',
-  },
-  {
-    id: 5,
-    name: 'Siling Labuyo',
-    price: '₱150/kg',
-    img: 'images/laboyo.jpg',
-    seller: 'Lola Eva',
-    location: 'Jabonga',
-    cat: 'Spice',
-  },
-  {
-    id: 6,
-    name: 'Fresh Calamansi',
-    price: '₱60/kg',
-    img: 'images/calamansi.webp',
-    seller: 'Kuya Jomar',
-    location: 'Magallanes',
-    cat: 'Fruit',
-  },
-  {
-    id: 7,
-    name: 'Native Eggplant (Talong)',
-    price: '₱40/kg',
-    img: 'images/talong.webp',
-    seller: 'Mang Tomas',
-    location: 'RTR',
-    cat: 'Vegetable',
-  },
-  {
-    id: 8,
-    name: 'Grapes (Uvas)',
-    price: '₱50/kg',
-    img: 'images/grapes.jpg',
-    seller: 'Aling Rosa',
-    location: 'Kitcharao',
-    cat: 'Root Crop',
-  },
-  {
-    id: 9,
-    name: 'Ginger (Luya)',
-    price: '₱90/kg',
-    img: 'images/luya.webp',
-    seller: 'Mang Lito',
-    location: 'Las Nieves',
-    cat: 'Spice',
-  },
-  {
-    id: 10,
-    name: 'Bitter Gourd (Ampalaya)',
-    price: '₱55/kg',
-    img: 'images/ampalaya.png',
-    seller: 'Aling Tess',
-    location: 'Tubay',
-    cat: 'Vegetable',
-  },
-  {
-    id: 11,
-    name: 'Long String Beans (Sitaw)',
-    price: '₱30/bundle',
-    img: 'images/batong.webp',
-    seller: 'Farmer Rico',
-    location: 'Jabonga',
-    cat: 'Vegetable',
-  },
-  {
-    id: 12,
-    name: 'Native Papaya',
-    price: '₱35/kg',
-    img: 'images/papaya.jpg',
-    seller: 'Mang Nestor',
-    location: 'Butuan City',
-    cat: 'Fruit',
-  },
-]
+const api = window.InterviaAPI
 
-function loadFrontProducts() {
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character])
+}
+
+function imageUrl(path) {
+  if (!path) return ''
+  return /^https?:\/\//i.test(path) ? path : `/${String(path).replace(/^\/+/, '')}`
+}
+
+function priceLabel(product) {
+  return `₱${Number(product.price_per_unit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/${escapeHtml(product.unit)}`
+}
+
+async function loadFrontProducts(search = '') {
   const grid = document.getElementById('featured-grid')
   if (!grid) return
+  grid.innerHTML = '<p class="product-loading">Loading fresh harvests…</p>'
 
-  grid.innerHTML = availableProducts
-    .map(
-      (product) => `
-        <div class="product-card">
-            <div class="card-img-container">
-                <img src="${product.img}" alt="${product.name}" class="product-img" onerror="this.src='https://via.placeholder.com/400x300?text=Fresh+Produce'">
-                <div class="location-tag">
-                    <i data-lucide="map-pin" style="width:10px; height:10px;"></i> ${product.location}
-                </div>
-            </div>
-            <div class="card-name">${product.name}</div>
-            <div class="card-seller">By ${product.seller} • <span class="cat-label">${product.cat}</span></div>
-            <div class="card-price">${product.price}</div>
-            <button class="btn-buy" onclick="openModal('loginModal')">
-                Order Fresh
-            </button>
-        </div>
-    `,
-    )
-    .join('')
-
-  // IMPORTANT: You must call this after updating innerHTML to render the icons
-  if (window.lucide) {
-    lucide.createIcons()
+  try {
+    const query = search ? `?search=${encodeURIComponent(search)}` : ''
+    const { products } = await api.get(`/products${query}`)
+    grid.innerHTML = products.length
+      ? products.slice(0, 6).map((product) => `
+        <article class="product-card">
+          <div class="card-img-container" data-image="${escapeHtml(imageUrl(product.image_url))}" data-name="${escapeHtml(product.name)}" style="cursor:zoom-in;">
+            <img src="${escapeHtml(imageUrl(product.image_url))}" alt="${escapeHtml(product.name)}" class="product-img">
+            <div class="location-tag">${escapeHtml(product.farmer?.municipality || product.farmer?.full_name || '')}</div>
+          </div>
+          <div class="card-name">${escapeHtml(product.name)}</div>
+          <div class="card-seller">By ${escapeHtml(product.farmer?.full_name || 'Local farmer')} · <span class="cat-label">${escapeHtml(product.category)}</span></div>
+          <div class="card-price">${priceLabel(product)}</div>
+          <button class="btn-buy" type="button" data-buy-product="${escapeHtml(product.id)}">Order Fresh</button>
+        </article>`).join('')
+      : '<p class="product-loading">No products match your search yet.</p>'
+    grid.querySelectorAll('[data-buy-product]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (api.getToken()) window.location.href = 'home.html'
+        else openModal('loginModal')
+      })
+    })
+    grid.querySelectorAll('.card-img-container[data-image]').forEach((container) => {
+      container.addEventListener('click', () => inspectImage(container.dataset.image, container.dataset.name))
+    })
+    if (window.lucide) window.lucide.createIcons()
+  } catch (error) {
+    grid.innerHTML = `<p class="product-loading">${escapeHtml(error.message)}</p>`
   }
 }
 
-document.addEventListener('DOMContentLoaded', loadFrontProducts)
-
-// Function to open modal
-function openAuthModal(tab = 'login') {
-  document.getElementById('authModal').style.display = 'flex'
-  switchTab(tab)
-}
-
-// Function to close modal
-function closeAuthModal() {
-  document.getElementById('authModal').style.display = 'none'
-}
-
-// Switch between Login and Sign Up tabs
-function switchTab(tab) {
-  const loginForm = document.getElementById('loginForm')
-  const signupForm = document.getElementById('signupForm')
-  const loginBtn = document.getElementById('tab-login')
-  const signupBtn = document.getElementById('tab-signup')
-
-  if (tab === 'login') {
-    loginForm.style.display = 'block'
-    signupForm.style.display = 'none'
-    loginBtn.classList.add('active')
-    signupBtn.classList.remove('active')
-  } else {
-    loginForm.style.display = 'none'
-    signupForm.style.display = 'block'
-    loginBtn.classList.remove('active')
-    signupBtn.classList.add('active')
-  }
-}
-
-// Close modal when clicking outside of it
-window.onclick = function (event) {
-  const modal = document.getElementById('authModal')
-  if (event.target == modal) {
-    closeAuthModal()
-  }
-}
-
-// Generic function to open any modal
 function openModal(modalId) {
-  document.getElementById(modalId).style.display = 'flex'
-  lucide.createIcons() // Ensure the X icon renders
+  const modal = document.getElementById(modalId)
+  if (modal) modal.style.display = 'flex'
+  document.body.style.overflow = 'hidden'
+  if (window.lucide) window.lucide.createIcons()
 }
 
-// Generic function to close any modal
 function closeModal(modalId) {
-  document.getElementById(modalId).style.display = 'none'
+  const modal = document.getElementById(modalId)
+  if (modal) modal.style.display = 'none'
+  document.body.style.overflow = 'auto'
 }
 
-// Logic to switch between them
 function openSignupFromLogin() {
   closeModal('loginModal')
   openModal('signupModal')
@@ -203,245 +78,102 @@ function openLoginFromSignup() {
   openModal('loginModal')
 }
 
-// Close modal if user clicks outside the box
-window.onclick = function (event) {
-  if (event.target.classList.contains('modal-overlay')) {
-    event.target.style.display = 'none'
-  }
-}
-
-// This is a simplified version of your product generation logic
-function loadProducts() {
-  const grid = document.getElementById('featured-grid')
-
-  // Example product data (usually comes from your array)
-  const products = [
-    { id: 1, name: 'Fresh Mango', price: '₱120' },
-    // ... other products
-  ]
-
-  grid.innerHTML = products
-    .map(
-      (p) => `
-        <div class="product-card">
-            <button class="btn-buy" onclick="handleQuickBuy()">Buy Now</button>
-        </div>
-    `,
-    )
-    .join('')
-}
-
-// THE LINKING LOGIC
-function handleQuickBuy() {
-  // Check if the user is logged in (for now, we assume they aren't)
-  // So we trigger the login modal
-  openModal('loginModal')
-}
-
-function openModal(modalId) {
-  document.getElementById(modalId).style.display = 'flex'
-  document.body.style.overflow = 'hidden' // Prevents background scrolling
-}
-
-function closeModal(modalId) {
-  document.getElementById(modalId).style.display = 'none'
-  document.body.style.overflow = 'auto' // Re-enables scrolling
-}
-
-// Logic to switch between Login and Signup inside the modals
-function openSignupFromLogin() {
-  closeModal('loginModal')
-  openModal('signupModal')
-}
-
-function openLoginFromSignup() {
-  closeModal('signupModal')
-  openModal('loginModal')
-}
-
-// Close modal if user clicks outside the white box
-window.onclick = function (event) {
-  if (event.target.className === 'modal-overlay') {
-    event.target.style.display = 'none'
-    document.body.style.overflow = 'auto'
+async function submitAuthForm(form, path, body, loadingText) {
+  const button = form.querySelector('[type="submit"]')
+  const originalText = button.textContent
+  button.disabled = true
+  button.textContent = loadingText
+  try {
+    const session = await api.post(path, body)
+    if (session.requiresEmailConfirmation) {
+      alert(session.message)
+      closeModal('signupModal')
+      return
+    }
+    if (!session.token) throw new Error('Sign-in did not return an access token')
+    api.setSession(session)
+    window.location.href = 'home.html'
+  } catch (error) {
+    alert(error.message)
+  } finally {
+    button.disabled = false
+    button.textContent = originalText
   }
 }
 
 function handleLogin(event) {
   event.preventDefault()
-
-  // 1. Get the button and apply centering styles
-  const btn = event.submitter || event.target.querySelector('button[type="submit"]')
-  const originalText = btn.innerHTML
-
-  // Apply centering logic
-  btn.style.display = 'flex'
-  btn.style.alignItems = 'center'
-  btn.style.justifyContent = 'center'
-  btn.style.gap = '10px'
-
-  // Set the loading state
-  btn.innerText = 'Authenticating...'
-  btn.style.opacity = '0.7'
-  btn.disabled = true
-
-  // 2. Simulate a network delay
-  setTimeout(() => {
-    localStorage.setItem('isLoggedIn', 'true')
-    localStorage.setItem('username', 'Juan2026')
-
-    // 3. Redirect to the dashboard
-    window.location.href = 'home.html'
-  }, 1500)
+  const form = event.currentTarget
+  return submitAuthForm(form, '/auth/login', {
+    email: form.elements.namedItem('email').value.trim(),
+    password: form.elements.namedItem('password').value,
+  }, 'Signing in…')
 }
 
-// Open/Close functions
-function openPostModal() {
-  document.getElementById('postModal').style.display = 'flex'
+function handleSignup(event) {
+  event.preventDefault()
+  const form = event.currentTarget
+  return submitAuthForm(form, '/auth/register', {
+    full_name: form.elements.namedItem('full_name').value.trim(),
+    email: form.elements.namedItem('email').value.trim(),
+    password: form.elements.namedItem('password').value,
+    role: form.elements.namedItem('role').value,
+    phone: form.elements.namedItem('phone').value.trim(),
+    municipality: form.elements.namedItem('municipality').value.trim(),
+  }, 'Creating account…')
+}
+
+function inspectImage(src, name) {
+  document.getElementById('inspectedImage').src = src
+  document.getElementById('lightboxCaption').textContent = name
+  document.getElementById('imageLightbox').style.display = 'flex'
   document.body.style.overflow = 'hidden'
 }
 
-function closePostModal() {
-  document.getElementById('postModal').style.display = 'none'
+function closeLightbox() {
+  const lightbox = document.getElementById('imageLightbox')
+  if (lightbox) lightbox.style.display = 'none'
   document.body.style.overflow = 'auto'
 }
 
-// Handle the Form Submission
-function handlePostHarvest(event) {
-  event.preventDefault()
-
-  const btn = document.getElementById('post-submit-btn')
-  btn.innerText = 'Listing...'
-  btn.disabled = true
-
-  // 1. Create the new product object
-  const newProduct = {
-    id: Date.now(), // Unique ID
-    name: document.getElementById('post-name').value,
-    price: document.getElementById('post-price').value,
-    img:
-      document.getElementById('post-img').value ||
-      'https://via.placeholder.com/400x300?text=Fresh+Harvest',
-    seller: 'Juan2026', // Uses the current user
-    location: 'Jabonga',
-    cat: document.getElementById('post-cat').value,
-  }
-
-  // 2. Add to your existing products array
-  availableProducts.unshift(newProduct) // Adds to the beginning of the list
-
-  // 3. Simulate delay then update UI
-  setTimeout(() => {
-    closePostModal()
-    renderProducts() // Re-runs your existing grid logic
-
-    // Reset button
-    btn.innerText = 'List Harvest'
-    btn.disabled = false
-    document.getElementById('postHarvestForm').reset()
-
-    alert('Harvest listed successfully!')
-  }, 1200)
-}
-
-function renderProducts() {
-  const grid = document.getElementById('marketplace-grid')
-  if (!grid) return
-
-  grid.innerHTML = availableProducts
-    .map((product) => {
-      // Escape the name so single quotes don't break the HTML
-      const escapedName = product.name.replace(/'/g, "\\'")
-      const productData = JSON.stringify(product).replace(/"/g, '&quot;')
-
-      return `
-      <div class="product-card">
-        <div class="card-img-container"
-             onclick="inspectImage('${product.img}', '${escapedName}')"
-             style="cursor: zoom-in;">
-          <img src="${product.img}" class="product-img" onerror="this.src='https://via.placeholder.com/400x300?text=Fresh+Harvest'">
-          <div class="category-tag">${product.cat}</div>
-        </div>
-
-        <div class="card-content">
-          <div class="card-name">${product.name}</div>
-          <div class="card-seller">
-            <i data-lucide="user" style="width:12px; height:12px; display:inline-block;"></i>
-            ${product.seller} • ${product.location}
-          </div>
-          <div class="card-price">${product.price}</div>
-
-          <button class="btn-buy" onclick="openQtyModal(${productData})">
-            <i data-lucide="shopping-basket"></i> Add to Basket
-          </button>
-        </div>
-      </div>
-    `
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('loginForm')?.addEventListener('submit', handleLogin)
+  document.getElementById('signupForm')?.addEventListener('submit', handleSignup)
+  document.querySelectorAll('[data-open-modal]').forEach((button) => {
+    button.addEventListener('click', () => openModal(button.dataset.openModal))
+  })
+  document.querySelectorAll('[data-close-modal]').forEach((button) => {
+    button.addEventListener('click', () => closeModal(button.dataset.closeModal))
+  })
+  document.querySelectorAll('[data-auth-switch]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault()
+      if (link.dataset.authSwitch === 'signup') openSignupFromLogin()
+      else openLoginFromSignup()
     })
-    .join('')
+  })
+  document.getElementById('imageLightbox')?.addEventListener('click', (event) => {
+    if (event.target.id === 'imageLightbox' || event.target.id === 'lightboxClose') closeLightbox()
+  })
 
-  if (window.lucide) lucide.createIcons()
-}
-
-// PHOTO INSPECT FUNCTIONS
-function inspectImage(imgSrc, productName) {
-  const lightbox = document.getElementById('imageLightbox')
-  const img = document.getElementById('inspectedImage')
-  const caption = document.getElementById('lightboxCaption')
-
-  if (!lightbox || !img) return
-
-  img.src = imgSrc
-  caption.innerText = productName
-
-  lightbox.style.display = 'flex'
-  document.body.style.overflow = 'hidden'
-}
-
-function closeLightbox(event) {
-  // Only close if clicking the overlay background (not the image)
-  if (event && event.target !== event.currentTarget) {
-    // Clicked on the image or caption - don't close
-    if (event.target.id === 'inspectedImage' || event.target.id === 'lightboxCaption') {
-      return
-    }
-  }
-
-  const lightbox = document.getElementById('imageLightbox')
-  if (lightbox) {
-    lightbox.style.display = 'none'
-    document.body.style.overflow = 'auto'
-  }
-}
-
-function loadFrontProducts() {
-  const grid = document.getElementById('featured-grid')
-  if (!grid) return
-
-  grid.innerHTML = availableProducts
-    .map((product) => {
-      const escapedName = product.name.replace(/'/g, "\\'")
-
-      return `
-        <div class="product-card">
-            <div class="card-img-container"
-                 onclick="inspectImage('${product.img}', '${escapedName}')"
-                 style="cursor: zoom-in;">
-                <img src="${product.img}" alt="${product.name}" class="product-img" onerror="this.src='https://via.placeholder.com/400x300?text=Fresh+Produce'">
-                <div class="location-tag">
-                    <i data-lucide="map-pin" style="width:10px; height:10px;"></i> ${product.location}
-                </div>
-            </div>
-            <div class="card-name">${product.name}</div>
-            <div class="card-seller">By ${product.seller} • <span class="cat-label">${product.cat}</span></div>
-            <div class="card-price">${product.price}</div>
-            <button class="btn-buy" onclick="openModal('loginModal')">
-                Order Fresh
-            </button>
-        </div>
-    `
+  loadFrontProducts()
+  const search = document.getElementById('productSearch')
+  let searchTimer
+  search?.addEventListener('input', () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => loadFrontProducts(search.value.trim()), 250)
+  })
+  document.querySelectorAll('.modal-overlay').forEach((modal) => {
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) closeModal(modal.id)
     })
-    .join('')
-
-  if (window.lucide) lucide.createIcons()
-}
+    if (window.lucide) window.lucide.createIcons()
+  })
+  const session = api.getSession()
+  if (session?.token) {
+    document.querySelector('.nav-auth-buttons')?.insertAdjacentHTML(
+      'beforeend',
+      '<a class="btn-signup" href="home.html">Go to dashboard</a>',
+    )
+  }
+})
