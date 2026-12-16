@@ -232,18 +232,46 @@
         </header>
 
         <div class="market-filters" aria-label="Filter market prices">
-          <label class="market-filter-field" for="marketProductFilter">
-            <span>Product or commodity</span>
-            <select id="marketProductFilter">
-              <option value="">All products and commodities</option>
-            </select>
-          </label>
-          <label class="market-filter-field" for="marketLocationFilter">
-            <span>Market or location</span>
-            <select id="marketLocationFilter">
-              <option value="">All markets and locations</option>
-            </select>
-          </label>
+          <div class="market-filter-field">
+            <label for="marketProductFilter">Product or commodity</label>
+            <div class="market-combobox">
+              <input
+                id="marketProductFilter"
+                type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="marketProductOptions"
+                aria-haspopup="listbox"
+                placeholder="All products and commodities"
+                autocomplete="off"
+              />
+              <button class="market-combobox-toggle" type="button" aria-label="Show product choices" aria-expanded="false" aria-controls="marketProductOptions">
+                <span aria-hidden="true"></span>
+              </button>
+              <div id="marketProductOptions" class="market-filter-options" role="listbox" hidden></div>
+            </div>
+          </div>
+          <div class="market-filter-field">
+            <label for="marketLocationFilter">Market or location</label>
+            <div class="market-combobox">
+              <input
+                id="marketLocationFilter"
+                type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="marketLocationOptions"
+                aria-haspopup="listbox"
+                placeholder="All markets and locations"
+                autocomplete="off"
+              />
+              <button class="market-combobox-toggle" type="button" aria-label="Show location choices" aria-expanded="false" aria-controls="marketLocationOptions">
+                <span aria-hidden="true"></span>
+              </button>
+              <div id="marketLocationOptions" class="market-filter-options" role="listbox" hidden></div>
+            </div>
+          </div>
           <button type="button" class="market-filter-clear" data-action="clear-market-filters">Clear filters</button>
         </div>
 
