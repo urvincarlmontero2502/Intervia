@@ -828,7 +828,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   } else {
     document.getElementById('nav-myorders').style.display = 'none'
     document.querySelector('.cart-btn').style.display = 'none'
-    document.getElementById('nav-marketvalues').style.display = 'none'
   }
 
   document.getElementById('postHarvestForm').addEventListener('submit', handlePostHarvest)

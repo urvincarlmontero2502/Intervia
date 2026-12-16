@@ -6,7 +6,7 @@
     <title>Intervia | Dashboard</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -43,7 +43,7 @@
           <i data-lucide="store"></i> My Shop
         </a>
 
-        <a href="#" id="nav-marketvalues" class="menu-item customer-only" data-view="market-values">
+        <a href="#" id="nav-marketvalues" class="menu-item seller-only" data-view="market-values">
           <i data-lucide="trending-up"></i> Market Prices
         </a>
       </nav>
@@ -222,16 +222,35 @@
       </section>
 
       <section id="marketValuesSection" style="display: none">
-        <div class="welcome-banner">
-          <h1>Current Market Values 📊</h1>
-          <p>Compare local farmer listings with regional food-price observations.</p>
-        </div>
+        <header class="market-page-header">
+          <div>
+            <p class="market-eyebrow">Farmer tools</p>
+            <h1>Market prices</h1>
+            <p>Compare local listings with regional food-price benchmarks.</p>
+          </div>
+          <span class="market-live-badge">Local listings · HDX HAPI</span>
+        </header>
 
-        <h2 class="market-section-title">Farmer listing prices</h2>
-        <div id="marketValuesGrid" class="product-grid"></div>
-        <section class="hapi-market-section" aria-labelledby="hapiMarketPricesTitle">
-          <h2 id="hapiMarketPricesTitle">HDX HAPI food prices</h2>
-          <p class="market-data-source">World Food Programme market observations for Butuan City and Caraga. Source: <a href="https://hapi.humdata.org/" target="_blank" rel="noopener noreferrer">HDX HAPI</a>.</p>
+        <section class="market-panel" aria-labelledby="farmerPricesTitle">
+          <div class="market-panel-heading">
+            <div>
+              <p class="market-eyebrow">Intervia marketplace</p>
+              <h2 id="farmerPricesTitle">Farmer listing prices</h2>
+            </div>
+            <p class="market-panel-description">Prices currently offered across the marketplace</p>
+          </div>
+          <div id="marketValuesGrid" class="product-grid"></div>
+        </section>
+
+        <section class="market-panel hapi-market-section" aria-labelledby="hapiMarketPricesTitle">
+          <div class="market-panel-heading">
+            <div>
+              <p class="market-eyebrow">Regional benchmark</p>
+              <h2 id="hapiMarketPricesTitle">HDX HAPI food prices</h2>
+            </div>
+            <span class="market-source-badge">World Food Programme</span>
+          </div>
+          <p class="market-data-source">Regional market observations from the World Food Programme. Coverage varies by available market. Source: <a href="https://hapi.humdata.org/" target="_blank" rel="noopener noreferrer">HDX HAPI</a>.</p>
           <p id="hapiMarketPricesScope" class="market-data-scope"></p>
           <div id="hapiFoodPricesGrid" class="product-grid"></div>
         </section>
