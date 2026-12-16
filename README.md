@@ -11,18 +11,26 @@ Intervia is a vanilla HTML/CSS/JavaScript marketplace with an Express API on Ren
 ## Supabase setup
 
 1. Run `supabase/schema.sql` in the Supabase SQL Editor. It creates the profile trigger for Supabase Auth, marketplace tables, database functions, row-level policies, and enables Realtime updates for orders.
-2. Register a farmer account after starting the app, then run `supabase/schema.sql` again to seed the sample produce listings against that real farmer account.
+2. Register all three demo accounts listed below with the Farmer role, then run `supabase/schema.sql` again to seed the sample produce listings.
 3. Keep Supabase email confirmation enabled or disabled according to your project settings. When confirmation is enabled, new users must confirm their email before signing in.
 
 Apply this revised schema to a fresh database. If you already installed the earlier custom-password schema, migrate or reset it first; its accounts are not automatically converted to Supabase Auth users.
+
+### GitHub database deployments
+
+The Supabase GitHub integration applies SQL files in `supabase/migrations/` when changes reach the configured production branch; it does not automatically run `supabase/schema.sql`. Use a timestamped migration for each future database change. The existing-project migration `20261216140000_add_avatar_url.sql` adds the profile photo column. Connect the integration from **Project Settings → Integrations → GitHub Integration**, choose this repository, set the working directory to `.`, and enable production deployments from `main`.
+
+For an existing project, have the project owner verify its current schema and migration history before enabling production deployments. Do not turn the full bootstrap `schema.sql` into a new migration for a database that already contains these tables.
 
 ### Product image uploads
 
 Create a Supabase Storage bucket named `product_uploads` with **Public bucket** enabled, a **5 MB** file-size limit, and MIME types limited to `image/jpeg`, `image/png`, and `image/webp`. Leave object versioning off. Images are public to read so product listings and profile photos can display them; product uploads require an authenticated farmer account, while profile-photo uploads require the authenticated user to own the profile.
 
+The optional catalog seed at the end of `supabase/schema.sql` adds 15 sample products, five each for `testfarmer1@intervia.local`, `testfarmer2@intervia.local`, and `testfarmer3@intervia.local`. Register those accounts with the Farmer role before running the schema; the seed is idempotent.
+
 ### Enable Google sign-in
 
-Before enabling Google sign-in or profile-photo uploads on an existing database, run the current `supabase/schema.sql` in the SQL Editor. It adds the one-time profile setup flag and the profile photo URL column.
+For an existing database, the GitHub migration adds the profile photo URL column. If GitHub integration is not configured, apply `supabase/migrations/20261216140000_add_avatar_url.sql` in the SQL Editor. Run `supabase/schema.sql` only for a fresh database or to apply its optional catalog seed.
 
 1. In Supabase, open **Authentication → Sign In / Providers → Google** and enable Google. Add the Google OAuth Client ID and Client Secret from Google Cloud; Supabase shows the callback URL to add under the Google OAuth client's authorized redirect URIs.
 2. In Google Cloud, add your site origins (local `http://localhost:5500` and `https://intervialocal.vercel.app`) as authorized JavaScript origins.
