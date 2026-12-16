@@ -178,7 +178,20 @@ function handleSignup(event) {
   event.preventDefault()
   const form = event.currentTarget
   const phoneField = form.elements.namedItem('phone')
+  const identityField = form.elements.namedItem('identity')
+  const identity = identityField.value.trim()
   phoneField.value = phoneField.value.replace(/\D/g, '')
+  if (identity.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
+      window.InterviaUI.notify('Enter a valid email address or choose a username.', 'warning')
+      identityField.focus()
+      return
+    }
+  } else if (!/^[A-Za-z0-9_]{3,24}$/.test(identity)) {
+    window.InterviaUI.notify('Use a username with 3–24 letters, numbers, or underscores.', 'warning')
+    identityField.focus()
+    return
+  }
   if (!form.checkValidity()) {
     const invalidField = Array.from(form.elements).find((field) => field.willValidate && !field.validity.valid)
     const message = invalidField?.name === 'phone'
@@ -191,7 +204,7 @@ function handleSignup(event) {
 
   return submitAuthForm(form, '/auth/register', {
     full_name: form.elements.namedItem('full_name').value.trim(),
-    email: form.elements.namedItem('email').value.trim(),
+    ...(identity.includes('@') ? { email: identity } : { username: identity }),
     password: form.elements.namedItem('password').value,
     role: form.elements.namedItem('role').value,
     phone: form.elements.namedItem('phone').value.trim(),

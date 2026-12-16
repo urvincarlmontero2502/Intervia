@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import express, { Router } from 'express'
 import { supabase, createAuthClient, asyncRoute } from '../lib/supabase.js'
+import {
+  getRegistrationIdentity,
+  USERNAME_PATTERN,
+  usernameAuthEmail,
+} from '../lib/usernameAuth.js'
 import { registrationSchema, validatePayload } from '../middleware/validatePayload.js'
 import { requireAuth, requireSelf } from '../middleware/authMiddleware.js'
 import {
@@ -11,15 +16,20 @@ import {
 
 const router = Router()
 const PROFILE_COLUMNS = 'id, full_name, email, role, municipality, phone, created_at'
-const PROFILE_COLUMNS_WITH_AVATAR = `${PROFILE_COLUMNS}, avatar_url`
+const PROFILE_COLUMNS_WITH_USERNAME = `${PROFILE_COLUMNS}, username`
+const PROFILE_COLUMNS_WITH_AVATAR = `${PROFILE_COLUMNS_WITH_USERNAME}, avatar_url`
 
 async function selectProfile(id, allowMissing = false) {
-  const withAvatarQuery = supabase
+  const withOptionalColumnsQuery = supabase
     .from('users')
     .select(PROFILE_COLUMNS_WITH_AVATAR)
     .eq('id', id)
-  const withAvatar = await (allowMissing ? withAvatarQuery.maybeSingle() : withAvatarQuery.single())
-  if (withAvatar.error?.code !== '42703' || !withAvatar.error.message.includes('avatar_url')) return withAvatar
+  const withOptionalColumns = await (allowMissing
+    ? withOptionalColumnsQuery.maybeSingle()
+    : withOptionalColumnsQuery.single())
+  const missingOptionalColumn = withOptionalColumns.error?.code === '42703'
+    && ['avatar_url', 'username'].some((column) => withOptionalColumns.error.message.includes(column))
+  if (!missingOptionalColumn) return withOptionalColumns
 
   const profileQuery = supabase
     .from('users')
@@ -55,22 +65,73 @@ router.post(
   '/register',
   validatePayload(registrationSchema),
   asyncRoute(async (req, res) => {
-    const email = req.body.email.trim().toLowerCase()
+    const identity = getRegistrationIdentity(req.body.email, req.body.username)
+    if (!identity) {
+      return res.status(400).json({ success: false, message: 'Provide either an email address or a username' })
+    }
+    const { email = '', username = '' } = identity
+
+    const userMetadata = {
+      full_name: req.body.full_name.trim(),
+      role: req.body.role,
+      municipality: req.body.municipality?.trim() || 'Agusan del Norte',
+      phone: req.body.phone?.trim() || '',
+      ...(username ? { username } : {}),
+    }
+
+    if (username) {
+      const { error: schemaError } = await supabase.from('users').select('username').limit(0)
+      if (schemaError) {
+        console.error('Username sign-up schema check failed', schemaError)
+        return res.status(503).json({
+          success: false,
+          message: 'Username sign-up needs the latest Supabase migration. Apply supabase/migrations/20261216140500_username_auth.sql and try again.',
+        })
+      }
+
+      const { data: created, error: createError } = await supabase.auth.admin.createUser({
+        email: usernameAuthEmail(username),
+        password: req.body.password,
+        email_confirm: true,
+        user_metadata: userMetadata,
+      })
+      if (createError) {
+        const status = createError.code === 'email_exists' || createError.code === '23505' ? 409 : 400
+        return res.status(status).json({
+          success: false,
+          message: status === 409 ? 'That username is already taken' : createError.message,
+        })
+      }
+      if (!created.user) return res.status(500).json({ success: false, message: 'Supabase Auth did not return the new user' })
+
+      const { data: sessionData, error: signInError } = await createAuthClient().auth.signInWithPassword({
+        email: usernameAuthEmail(username),
+        password: req.body.password,
+      })
+      if (signInError || !sessionData.session || !sessionData.user) {
+        const { error: cleanupError } = await supabase.auth.admin.deleteUser(created.user.id)
+        if (cleanupError) console.error('Could not remove a username account after sign-in failed', cleanupError)
+        return res.status(500).json({ success: false, message: 'Account was created but could not be signed in. Please try again.' })
+      }
+
+      const { data: profile, error: profileError } = await selectProfile(created.user.id)
+      if (profileError) {
+        const { error: cleanupError } = await supabase.auth.admin.deleteUser(created.user.id)
+        if (cleanupError) console.error('Could not remove a username account after profile loading failed', cleanupError)
+        return res.status(500).json({ success: false, message: profileError.message })
+      }
+
+      return res.status(201).json({ success: true, ...sessionResponse(sessionData.session, profile) })
+    }
+
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ success: false, message: 'Enter a valid email address' })
+      return res.status(400).json({ success: false, message: 'Enter a valid email address or choose a username' })
     }
 
     const { data, error } = await createAuthClient().auth.signUp({
       email,
       password: req.body.password,
-      options: {
-        data: {
-          full_name: req.body.full_name.trim(),
-          role: req.body.role,
-          municipality: req.body.municipality?.trim() || 'Agusan del Norte',
-          phone: req.body.phone?.trim() || '',
-        },
-      },
+      options: { data: userMetadata },
     })
     if (error) {
       const status = /already registered|already been registered/i.test(error.message) ? 409 : 400
@@ -100,19 +161,28 @@ router.post(
 router.post(
   '/login',
   validatePayload({
-    email: { type: 'string', required: true },
+    email: { type: 'string' },
+    identifier: { type: 'string' },
     password: { type: 'string', required: true },
   }),
   asyncRoute(async (req, res) => {
+    const identifier = String(req.body.identifier ?? req.body.email ?? '').trim().toLowerCase()
+    if (!identifier) return res.status(400).json({ success: false, message: 'Enter your email or username' })
+
+    const isEmail = identifier.includes('@')
+    if (!isEmail && !USERNAME_PATTERN.test(identifier)) {
+      return res.status(401).json({ success: false, message: 'Invalid email/username or password' })
+    }
+
     const { data, error } = await createAuthClient().auth.signInWithPassword({
-      email: req.body.email.trim().toLowerCase(),
+      email: isEmail ? identifier : usernameAuthEmail(identifier),
       password: req.body.password,
     })
     if (error?.code === 'email_not_confirmed') {
       return res.status(403).json({ success: false, message: 'Confirm your email address before signing in' })
     }
     if (error || !data.session || !data.user) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' })
+      return res.status(401).json({ success: false, message: 'Invalid email/username or password' })
     }
 
     const { data: profile, error: profileError } = await selectProfile(data.user.id, true)

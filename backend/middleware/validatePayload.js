@@ -43,7 +43,8 @@ export function validatePayload(schema) {
 
 export const registrationSchema = {
   full_name: { type: 'string', required: true, minLength: 2 },
-  email: { type: 'string', required: true, minLength: 3 },
+  email: { type: 'string' },
+  username: { type: 'string', pattern: /^[A-Za-z0-9_]{3,24}$/, patternMessage: 'username must be 3–24 letters, numbers, or underscores' },
   password: { type: 'string', required: true, minLength: 8 },
   role: { type: 'string', required: true, values: ['farmer', 'customer'] },
   municipality: { type: 'string' },

@@ -58,8 +58,8 @@
 
         <form id="loginForm" class="auth-form">
           <div class="input-group">
-            <label for="login-email">Email Address</label>
-            <input type="email" id="login-email" name="email" placeholder="you@example.com" autocomplete="email" required />
+            <label for="login-email">Email or username</label>
+            <input type="text" id="login-email" name="email" placeholder="you@example.com or username" autocomplete="username" required />
           </div>
           <div class="input-group">
             <label for="login-password">Password</label>
@@ -89,7 +89,7 @@
           <i data-lucide="x"></i>
         </button>
         <h2 class="modal-title">Create Account</h2>
-        <p class="modal-subtitle">Join our community of local farmers</p>
+        <p class="modal-subtitle">Use an email or username. Username accounts have no email/SMS password recovery.</p>
 
         <form id="signupForm" class="auth-form" novalidate>
           <div class="input-group">
@@ -97,8 +97,8 @@
             <input type="text" id="signup-name" name="full_name" placeholder="Your full name" autocomplete="name" required />
           </div>
           <div class="input-group">
-            <label for="signup-email">Email Address</label>
-            <input type="email" id="signup-email" name="email" placeholder="you@example.com" autocomplete="email" required />
+            <label for="signup-identity">Email or username</label>
+            <input type="text" id="signup-identity" name="identity" placeholder="you@example.com or username" autocomplete="username" required />
           </div>
           <div class="input-group">
             <label for="signup-password">Password</label>
