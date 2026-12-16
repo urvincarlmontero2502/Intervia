@@ -940,6 +940,11 @@ body {
   border-radius: 24px;
   width: 95%;
   max-width: 500px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   box-shadow: var(--shadow-hover);
   animation: modalSlideUp 0.3s ease-out;
 }

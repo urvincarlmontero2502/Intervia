@@ -20,7 +20,7 @@ Usernames are case-insensitive and allow 3–24 letters, numbers, or underscores
 
 ### GitHub database deployments
 
-The Supabase GitHub integration applies SQL files in `supabase/migrations/` when changes reach the configured production branch; it does not automatically run `supabase/schema.sql`. Use a timestamped migration for each future database change. Existing-project migrations add the profile photo column (`20261216140000_add_avatar_url.sql`) and username authentication (`20261216140500_username_auth.sql`). Connect the integration from **Project Settings → Integrations → GitHub Integration**, choose this repository, set the working directory to `.`, and enable production deployments from `main`.
+The Supabase GitHub integration applies SQL files in `supabase/migrations/` when changes reach the configured production branch; it does not automatically run `supabase/schema.sql`. Use a timestamped migration for each future database change. Existing-project migrations add the profile photo column (`20261216140000_add_avatar_url.sql`), username authentication (`20261216140500_username_auth.sql`), and the OAuth profile-setup flag (`20261216141000_add_role_setup_required.sql`). Connect the integration from **Project Settings → Integrations → GitHub Integration**, choose this repository, set the working directory to `.`, and enable production deployments from `main`.
 
 For an existing project, have the project owner verify its current schema and migration history before enabling production deployments. Do not turn the full bootstrap `schema.sql` into a new migration for a database that already contains these tables.
 
