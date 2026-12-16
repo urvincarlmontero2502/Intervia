@@ -327,14 +327,27 @@
       </div>
 
       <div class="cart-footer">
-        <label class="input-group" for="deliveryInfo">
-          <span>Delivery Address</span>
-          <input type="text" id="deliveryInfo" placeholder="Enter your delivery address" autocomplete="street-address" required />
-        </label>
-        <label class="input-group" for="deliveryContact">
-          <span>Delivery Contact</span>
-          <input type="tel" id="deliveryContact" placeholder="Enter your contact number" autocomplete="tel" required />
-        </label>
+        <button
+          type="button"
+          class="delivery-details-toggle"
+          id="deliveryDetailsToggle"
+          data-action="toggle-delivery-details"
+          aria-expanded="false"
+          aria-controls="deliveryDetails"
+        >
+          <span>Show delivery details</span>
+          <i data-lucide="chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="delivery-details" id="deliveryDetails" hidden>
+          <label class="input-group" for="deliveryInfo">
+            <span>Delivery Address</span>
+            <input type="text" id="deliveryInfo" placeholder="Enter your delivery address" autocomplete="street-address" required />
+          </label>
+          <label class="input-group" for="deliveryContact">
+            <span>Delivery Contact</span>
+            <input type="tel" id="deliveryContact" placeholder="Enter your contact number" autocomplete="tel" required />
+          </label>
+        </div>
         <div class="summary-card">
           <div class="summary-line">
             <span>Subtotal</span>

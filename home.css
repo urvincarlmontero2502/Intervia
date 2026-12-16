@@ -1423,6 +1423,41 @@ body {
   padding: 20px;
 }
 
+.delivery-details-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 12px 0;
+  margin-bottom: 12px;
+  border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.delivery-details-toggle svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s ease;
+}
+
+.delivery-details-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.delivery-details[hidden] {
+  display: none;
+}
+
+.delivery-details .input-group {
+  margin-bottom: 14px;
+}
+
 .cart-items-container {
   display: flex;
   flex-direction: column;
