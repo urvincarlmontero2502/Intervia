@@ -224,10 +224,17 @@
       <section id="marketValuesSection" style="display: none">
         <div class="welcome-banner">
           <h1>Current Market Values 📊</h1>
-          <p>Current prices listed by local farmers.</p>
+          <p>Compare local farmer listings with regional food-price observations.</p>
         </div>
 
+        <h2 class="market-section-title">Farmer listing prices</h2>
         <div id="marketValuesGrid" class="product-grid"></div>
+        <section class="hapi-market-section" aria-labelledby="hapiMarketPricesTitle">
+          <h2 id="hapiMarketPricesTitle">HDX HAPI food prices</h2>
+          <p class="market-data-source">World Food Programme market observations for Butuan City and Caraga. Source: <a href="https://hapi.humdata.org/" target="_blank" rel="noopener noreferrer">HDX HAPI</a>.</p>
+          <p id="hapiMarketPricesScope" class="market-data-scope"></p>
+          <div id="hapiFoodPricesGrid" class="product-grid"></div>
+        </section>
       </section>
     </main>
 

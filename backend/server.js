@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit'
 import { requestLogger } from './middleware/requestLogger.js'
 import authRouter, { userRouter } from './routes/auth.js'
 import productsRouter from './routes/products.js'
+import marketPricesRouter from './routes/marketPrices.js'
 import cartRouter from './routes/cart.js'
 import ordersRouter, { notificationRouter } from './routes/orders.js'
 import notificationsRouter from './routes/notifications.js'
@@ -42,6 +43,7 @@ app.get('/api/health', (_req, res) => res.json({ success: true, status: 'ok' }))
 app.use('/api/auth', authRouter)
 app.use('/api/users', userRouter)
 app.use('/api/products', productsRouter)
+app.use('/api/market-prices', marketPricesRouter)
 app.use('/api/cart', cartRouter)
 app.use('/api/orders', ordersRouter)
 app.use('/api/notifications', notificationsRouter)

@@ -42,7 +42,7 @@ Google-created profiles default to **Customer** when Google sign-in is used from
 
 ## Run locally
 
-Copy `backend/.env.example` to `backend/.env`. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and a separate random `WEBHOOK_SECRET`. The service-role key stays in the backend environment only.
+Copy `backend/.env.example` to `backend/.env`. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and a separate random `WEBHOOK_SECRET`. Set `HAPI_APP_IDENTIFIER` to the Base64 encoding of `application-name:email-address` to enable regional food prices. The service-role key and HAPI identifier stay in the backend environment only.
 
 Set the public values in `frontend-config.js`:
 
@@ -90,6 +90,7 @@ Set these Render environment variables:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `WEBHOOK_SECRET` (use a long, unique random value)
 - `FRONTEND_ORIGIN` (the Vercel site origin, e.g. `https://your-site.vercel.app`; comma-separate any additional allowed origins)
+- `HAPI_APP_IDENTIFIER` (Base64 encoding of `application-name:email-address`; required for HDX HAPI market prices)
 
 Render supplies `PORT`. The API health check is `GET /api/health`.
 

@@ -137,7 +137,7 @@ function showAccountCenter() {
 
 async function showMarketValues() {
   setSection('marketValuesSection', 'nav-marketvalues')
-  await loadProducts()
+  await Promise.all([loadProducts(), loadHapiMarketPrices()])
 }
 
 function renderMarketValues() {
@@ -150,6 +150,75 @@ function renderMarketValues() {
         <div class="card-price">${formatUnitPrice(product)}</div>
       </article>`).join('')
     : '<p>No live prices are available.</p>'
+}
+
+function formatHapiPrice(record) {
+  const price = Number(record.price)
+  if (!Number.isFinite(price)) return 'Price unavailable'
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: record.currency_code,
+      maximumFractionDigits: 2,
+    }).format(price)
+  } catch {
+    return `${record.currency_code || ''} ${price.toLocaleString(undefined, { maximumFractionDigits: 2 })}`.trim()
+  }
+}
+
+function renderHapiFoodPrices(result) {
+  const grid = document.getElementById('hapiFoodPricesGrid')
+  const scope = document.getElementById('hapiMarketPricesScope')
+  if (!grid || !scope) return
+
+  const latestPrices = new Map()
+  for (const record of result.data) {
+    const key = [
+      record.market_code,
+      record.commodity_code,
+      record.price_type,
+      record.currency_code,
+      record.unit,
+    ].join(':')
+    const existing = latestPrices.get(key)
+    const date = Date.parse(record.reference_period_start) || 0
+    const existingDate = existing ? Date.parse(existing.reference_period_start) || 0 : -1
+    if (!existing || date > existingDate) latestPrices.set(key, record)
+  }
+
+  const records = [...latestPrices.values()]
+    .sort((left, right) => (Date.parse(right.reference_period_start) || 0) - (Date.parse(left.reference_period_start) || 0))
+    .slice(0, 100)
+  scope.textContent = `Coverage: ${result.region}. Showing ${records.length}${latestPrices.size > records.length ? ` of ${latestPrices.size}` : ''} latest market observations.`
+
+  grid.innerHTML = records.length
+    ? records.map((record) => {
+      const location = record.market_name || record.admin2_name || record.admin1_name || result.region
+      const date = new Date(record.reference_period_start)
+      const dateLabel = Number.isNaN(date.valueOf()) ? '' : date.toLocaleDateString()
+      const details = [record.price_type, record.unit, dateLabel && `Reported ${dateLabel}`]
+        .filter(Boolean)
+        .map(escapeHtml)
+        .join(' · ')
+      return `<article class="product-card hapi-price-card">
+        <div class="card-name">${escapeHtml(record.commodity_name || 'Food commodity')}</div>
+        <div class="card-seller">${escapeHtml(location)} · ${escapeHtml(record.commodity_category || '')}</div>
+        <div class="card-price">${escapeHtml(formatHapiPrice(record))}</div>
+        <div class="market-price-details">${details}</div>
+      </article>`
+    }).join('')
+    : '<p>No regional food-price observations were returned by HDX HAPI.</p>'
+}
+
+async function loadHapiMarketPrices() {
+  const grid = document.getElementById('hapiFoodPricesGrid')
+  if (!grid) return
+  grid.innerHTML = '<p>Loading HDX HAPI food prices…</p>'
+  try {
+    renderHapiFoodPrices(await api.get('/market-prices'))
+  } catch (error) {
+    grid.innerHTML = `<p>${escapeHtml(error.message)}</p>`
+  }
 }
 
 function openPostModal(product = null) {

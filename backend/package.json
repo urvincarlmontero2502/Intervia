@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js && node --check routes/auth.js && node --check middleware/authMiddleware.js && node --check routes/products.js && node --check routes/cart.js && node --check routes/orders.js",
+    "check": "node --check server.js && node --check routes/auth.js && node --check middleware/authMiddleware.js && node --check routes/products.js && node --check routes/marketPrices.js && node --check lib/hapiFoodPrices.js && node --check routes/cart.js && node --check routes/orders.js",
     "test": "node --test"
   },
   "engines": {
