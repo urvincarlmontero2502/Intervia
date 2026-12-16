@@ -197,12 +197,13 @@ router.post(
   '/complete-oauth-profile',
   requireAuth,
   validatePayload({
-    role: { type: 'string', required: true, values: ['farmer', 'customer'] },
+    role: { type: 'string', values: ['farmer', 'customer'] },
     phone: {
       type: 'string',
       pattern: /^[0-9]{11}$/,
       patternMessage: 'phone must contain exactly 11 digits',
     },
+    municipality: { type: 'string' },
   }),
   asyncRoute(async (req, res) => {
     const { data: setup, error: setupError } = await supabase
@@ -219,15 +220,18 @@ router.post(
     }
     if (!setup) return res.status(404).json({ success: false, message: 'No Intervia profile is linked to this account' })
 
-    // First social sign-in only: apply the chosen role (and the phone, if one was given).
-    // Returning users skip this, so their role is never overwritten.
+    // New accounts must submit the form first. Returning users skip this block.
     if (setup.role_setup_required) {
-      const updates = { role: req.body.role, role_setup_required: false }
-      if (req.body.phone) updates.phone = req.body.phone
+      const { role, phone } = req.body
+      const municipality = req.body.municipality?.trim()
+      if (!role) return res.json({ success: true, needsProfile: true })
+      if (!phone || !municipality) {
+        return res.status(400).json({ success: false, message: 'Enter your phone number and municipality' })
+      }
 
       const { error } = await supabase
         .from('users')
-        .update(updates)
+        .update({ role, phone, municipality, role_setup_required: false })
         .eq('id', req.user.id)
         .eq('role_setup_required', true)
       if (error) return res.status(400).json({ success: false, message: error.message })
