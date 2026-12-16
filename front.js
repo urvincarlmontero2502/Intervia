@@ -78,27 +78,51 @@ function openLoginFromSignup() {
   openModal('loginModal')
 }
 
+function showLoading(message) {
+  let loader = document.getElementById('authLoader')
+  if (!loader) {
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="authLoader" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(255,255,255,0.94)">
+        <style>@keyframes authSpin { to { transform: rotate(360deg) } }</style>
+        <div style="width:48px;height:48px;border-radius:50%;border:5px solid #dcfce7;border-top-color:#1f5c3a;animation:authSpin 0.8s linear infinite"></div>
+        <p id="authLoaderText" style="margin:0;font-weight:600;color:#1f5c3a"></p>
+      </div>`)
+    loader = document.getElementById('authLoader')
+  }
+  document.getElementById('authLoaderText').textContent = message
+  loader.style.display = 'flex'
+}
+
+function hideLoading() {
+  const loader = document.getElementById('authLoader')
+  if (loader) loader.style.display = 'none'
+}
+
 async function submitAuthForm(form, path, body, loadingText) {
   const button = form.querySelector('[type="submit"]')
   const originalText = button.textContent
   button.disabled = true
   button.textContent = loadingText
+  showLoading(loadingText)
   try {
     const session = await api.post(path, body)
     if (session.requiresEmailConfirmation) {
       window.InterviaUI.notify(session.message, 'info', { duration: 0 })
       closeModal('signupModal')
+      hideLoading()
       return
     }
     if (!session.token) throw new Error('Sign-in did not return an access token')
     api.setSession(session)
     window.location.href = 'home.html'
+    return // keep the loader up while the dashboard loads
   } catch (error) {
     window.InterviaUI.notify(error.message, 'error')
   } finally {
     button.disabled = false
     button.textContent = originalText
   }
+  hideLoading()
 }
 
 function clearOAuthSignupState() {
@@ -162,6 +186,7 @@ function showProfileForm(session) {
     event.preventDefault()
     const button = form.querySelector('[type="submit"]')
     button.disabled = true
+    showLoading('Creating your account…')
     try {
       api.setSession(session)
       const { user } = await api.post('/auth/complete-oauth-profile', {
@@ -174,6 +199,7 @@ function showProfileForm(session) {
       window.location.replace('home.html')
     } catch (error) {
       api.clearSession()
+      hideLoading()
       window.InterviaUI.notify(error.message, 'error')
       button.disabled = false
     }
@@ -183,6 +209,7 @@ function showProfileForm(session) {
 async function completeOAuthSignIn() {
   if (!window.InterviaAuth?.isOAuthCallback()) return
 
+  showLoading('Signing you in…')
   try {
     const authSession = await window.InterviaAuth.getSession()
     if (!authSession) throw new Error('Google did not return an authenticated session')
@@ -198,6 +225,7 @@ async function completeOAuthSignIn() {
     if (needsProfile) {
       // Stay signed out of the app until the form is submitted.
       api.clearSession()
+      hideLoading()
       showProfileForm(session)
       return
     }
@@ -207,6 +235,7 @@ async function completeOAuthSignIn() {
     window.location.replace('home.html')
   } catch (error) {
     await cancelOAuthSignIn()
+    hideLoading()
     window.InterviaUI.notify(error.message, 'error')
   }
 }
@@ -228,10 +257,12 @@ async function startOAuthSignIn(button) {
   }
 
   button.disabled = true
+  showLoading('Connecting to Google…')
   try {
     await window.InterviaAuth.signInWithProvider(provider)
   } catch (error) {
     clearOAuthSignupState()
+    hideLoading()
     window.InterviaUI.notify(error.message, 'error')
     button.disabled = false
   }
@@ -296,6 +327,13 @@ function closeLightbox() {
   if (lightbox) lightbox.style.display = 'none'
   document.body.style.overflow = 'auto'
 }
+
+// Reset the loader if the page is restored with the browser's Back button.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return
+  hideLoading()
+  document.querySelectorAll('button[disabled]').forEach((button) => { button.disabled = false })
+})
 
 document.addEventListener('DOMContentLoaded', () => {
   // Facebook login is no longer offered.
