@@ -8,6 +8,7 @@ let notifications = []
 let currentCategory = 'All'
 let currentProduct = null
 let currentEditId = null
+let hapiMarketPriceResult = null
 let realtimeCleanup
 let productImagePreviewUrl = null
 
@@ -136,20 +137,53 @@ function showAccountCenter() {
 }
 
 async function showMarketValues() {
+  currentCategory = 'All'
+  document.getElementById('mainSearch').value = ''
   setSection('marketValuesSection', 'nav-marketvalues')
   await Promise.all([loadProducts(), loadHapiMarketPrices()])
+}
+
+function getMarketPriceFilters() {
+  return {
+    product: document.getElementById('marketProductFilter').value.trim().toLowerCase(),
+    location: document.getElementById('marketLocationFilter').value.trim().toLowerCase(),
+  }
+}
+
+function matchesMarketPriceFilters(productText, locationText, filters) {
+  return (!filters.product || productText.toLowerCase().includes(filters.product))
+    && (!filters.location || locationText.toLowerCase().includes(filters.location))
+}
+
+function renderFilteredMarketPrices() {
+  renderMarketValues()
+  if (hapiMarketPriceResult) renderHapiFoodPrices(hapiMarketPriceResult)
+}
+
+function clearMarketPriceFilters() {
+  document.getElementById('marketProductFilter').value = ''
+  document.getElementById('marketLocationFilter').value = ''
+  renderFilteredMarketPrices()
 }
 
 function renderMarketValues() {
   const grid = document.getElementById('marketValuesGrid')
   if (!grid) return
-  grid.innerHTML = products.length
-    ? products.map((product) => `<article class="product-card">
+  const filters = getMarketPriceFilters()
+  const matchingProducts = products.filter((product) => matchesMarketPriceFilters(
+    `${product.name} ${product.category}`,
+    `${product.farmer?.municipality || ''} ${product.farmer?.full_name || ''}`,
+    filters,
+  ))
+  grid.innerHTML = matchingProducts.length
+    ? matchingProducts.map((product) => `<article class="product-card">
         <div class="card-name">${escapeHtml(product.name)}</div>
         <div class="card-seller">${escapeHtml(product.category)} · ${escapeHtml(product.farmer?.municipality || '')}</div>
         <div class="card-price">${formatUnitPrice(product)}</div>
       </article>`).join('')
-    : '<p>No live prices are available.</p>'
+    : products.length
+      ? '<p>No farmer listings match these filters.</p>'
+      : '<p>No live prices are available.</p>'
 }
 
 function formatHapiPrice(record) {
@@ -186,10 +220,17 @@ function renderHapiFoodPrices(result) {
     if (!existing || date > existingDate) latestPrices.set(key, record)
   }
 
-  const records = [...latestPrices.values()]
+  const filters = getMarketPriceFilters()
+  const matchingPrices = [...latestPrices.values()].filter((record) => matchesMarketPriceFilters(
+    `${record.commodity_name || ''} ${record.commodity_category || ''}`,
+    `${record.market_name || ''} ${record.admin2_name || ''} ${record.admin1_name || ''}`,
+    filters,
+  ))
+  const records = matchingPrices
     .sort((left, right) => (Date.parse(right.reference_period_start) || 0) - (Date.parse(left.reference_period_start) || 0))
     .slice(0, 100)
-  scope.textContent = `Coverage: ${result.region}. Showing ${records.length}${latestPrices.size > records.length ? ` of ${latestPrices.size}` : ''} latest market observations.`
+  const hasFilters = filters.product || filters.location
+  scope.textContent = `Coverage: ${result.region}. Showing ${records.length}${matchingPrices.length > records.length ? ` of ${matchingPrices.length}` : ''} latest market observations${hasFilters ? ' matching filters' : ''}.`
 
   grid.innerHTML = records.length
     ? records.map((record) => {
@@ -207,7 +248,9 @@ function renderHapiFoodPrices(result) {
         <div class="market-price-details">${details}</div>
       </article>`
     }).join('')
-    : '<p>No regional food-price observations were returned by HDX HAPI.</p>'
+    : result.data.length
+      ? '<p>No HDX HAPI observations match these filters.</p>'
+      : '<p>No regional food-price observations were returned by HDX HAPI.</p>'
 }
 
 async function loadHapiMarketPrices() {
@@ -215,8 +258,10 @@ async function loadHapiMarketPrices() {
   if (!grid) return
   grid.innerHTML = '<p>Loading HDX HAPI food prices…</p>'
   try {
-    renderHapiFoodPrices(await api.get('/market-prices'))
+    hapiMarketPriceResult = await api.get('/market-prices')
+    renderHapiFoodPrices(hapiMarketPriceResult)
   } catch (error) {
+    hapiMarketPriceResult = null
     grid.innerHTML = `<p>${escapeHtml(error.message)}</p>`
   }
 }
@@ -781,6 +826,7 @@ document.addEventListener('click', (event) => {
   if (action === 'toggle-sidebar') toggleSidebar()
   if (action === 'toggle-cart') toggleCart()
   if (action === 'toggle-delivery-details') toggleDeliveryDetails()
+  if (action === 'clear-market-filters') clearMarketPriceFilters()
   if (action === 'toggle-messages') toggleMessagePopup(event)
   if (action === 'account-center') showAccountCenter()
   if (action === 'change-profile-photo') document.getElementById('profilePhotoInput').click()
@@ -843,6 +889,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearTimeout(window.interviaSearchTimer)
     window.interviaSearchTimer = setTimeout(loadProducts, 250)
   })
+  const handleMarketPriceFilter = () => renderFilteredMarketPrices()
+  document.getElementById('marketProductFilter').addEventListener('input', handleMarketPriceFilter)
+  document.getElementById('marketLocationFilter').addEventListener('input', handleMarketPriceFilter)
   document.querySelectorAll('.modal-overlay').forEach((modal) => {
     modal.addEventListener('click', (event) => {
       if (event.target === modal) {

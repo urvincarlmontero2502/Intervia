@@ -2094,6 +2094,65 @@ body {
   color: #ffffff;
 }
 
+.market-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.market-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.market-filter-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dbe3ec;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 400;
+}
+
+.market-filter-field input:focus {
+  outline: 3px solid rgba(30, 92, 58, 0.12);
+  border-color: var(--primary);
+  background: #ffffff;
+}
+
+.market-filter-clear {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #dbe3ec;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.market-filter-clear:hover {
+  border-color: var(--primary);
+  background: #f0f7f3;
+  color: var(--primary);
+}
+
 .market-panel {
   padding: 22px;
   margin-bottom: 20px;
@@ -2488,6 +2547,15 @@ body {
 
   .market-panel {
     padding: 16px;
+  }
+
+  .market-filters {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .market-filter-clear {
+    width: 100%;
   }
 
   .market-panel-heading {
