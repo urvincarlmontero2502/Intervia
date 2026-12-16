@@ -38,7 +38,15 @@ For an existing database, apply both migration files in timestamp order. If GitH
 2. In Google Cloud, add your site origins (local `http://localhost:5500` and `https://intervialocal.vercel.app`) as authorized JavaScript origins.
 3. In Supabase **Authentication → URL Configuration**, set the production Site URL and allow `http://localhost:5500/index.html` and `https://intervialocal.vercel.app/index.html` as redirect URLs.
 
-Google-created profiles default to **Customer** when Google sign-in is used from the login form. From the sign-up form, the selected account type is applied during first-time profile setup.
+Returning Google and Facebook users can sign in from the login form. New social accounts should use the sign-up form, where the selected account type and required phone number are applied during first-time profile setup.
+
+### Enable Facebook sign-in
+
+1. Create a Meta developer app and add the Facebook Login product. In Supabase, open **Authentication → Sign In / Providers → Facebook**, enable it, and enter the Meta App ID and App Secret.
+2. Copy the callback URL shown by Supabase into the Facebook Login product's **Valid OAuth Redirect URIs**. Configure the Meta app domains and privacy policy URL as required by Meta before making the app public.
+3. In Supabase **Authentication → URL Configuration**, set the production Site URL and allow `http://localhost:5500/index.html` and `https://intervialocal.vercel.app/index.html` as redirect URLs.
+
+Facebook and Google sign-out use the app's existing **Logout** action.
 
 ## Run locally
 

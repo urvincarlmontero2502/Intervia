@@ -211,10 +211,10 @@ router.post(
       .eq('id', req.user.id)
       .maybeSingle()
     if (setupError) {
-      console.error('Google profile setup is unavailable; apply the latest Supabase schema', setupError)
+      console.error('OAuth profile setup is unavailable; apply the latest Supabase schema', setupError)
       return res.status(503).json({
         success: false,
-        message: 'Google sign-in setup needs the latest Supabase schema. Run supabase/schema.sql in the SQL Editor.',
+        message: 'Social sign-in setup needs the latest Supabase schema. Run supabase/schema.sql in the SQL Editor.',
       })
     }
     if (!setup) return res.status(404).json({ success: false, message: 'No Intervia profile is linked to this account' })
@@ -226,7 +226,7 @@ router.post(
     if (!req.body.phone) {
       return res.status(400).json({
         success: false,
-        message: 'Enter an 11-digit phone number in the sign-up form before continuing with Google.',
+        message: 'Enter an 11-digit phone number in the sign-up form before continuing with social sign-in.',
       })
     }
 

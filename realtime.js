@@ -46,7 +46,8 @@
       authStateSubscription = null
     }
     activeUserId = null
-    await client.auth.signOut({ scope: 'local' })
+    const { error } = await client.auth.signOut({ scope: 'local' })
+    if (error) throw error
   }
 
   window.InterviaRealtime = {
