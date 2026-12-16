@@ -148,16 +148,13 @@ async function startOAuthSignIn(button) {
 
   if (flow === 'signup') {
     const form = document.getElementById('signupForm')
-    const phoneField = form?.elements.namedItem('phone')
-    if (phoneField) phoneField.value = phoneField.value.replace(/\D/g, '')
-    if (!phoneField || !/^[0-9]{11}$/.test(phoneField.value)) {
-      window.InterviaUI.notify('Enter a phone number using exactly 11 digits before continuing with social sign-in.', 'warning')
-      phoneField?.focus()
-      return
-    }
-    const role = form.elements.namedItem('role').value || 'customer'
+    const role = form?.elements.namedItem('role')?.value || 'customer'
     sessionStorage.setItem('interviaOAuthSignupRole', role)
-    sessionStorage.setItem('interviaOAuthSignupPhone', phoneField.value)
+
+    // Phone is optional for social sign-up: keep it only if it is a valid 11-digit number.
+    const phone = (form?.elements.namedItem('phone')?.value || '').replace(/\D/g, '')
+    if (/^[0-9]{11}$/.test(phone)) sessionStorage.setItem('interviaOAuthSignupPhone', phone)
+    else sessionStorage.removeItem('interviaOAuthSignupPhone')
   } else {
     clearOAuthSignupState()
   }
