@@ -1110,6 +1110,15 @@ select option:disabled {
   color: #94a3b8;
 }
 
+.social-buttons {
+  flex-direction: column;
+}
+
+.social-buttons .btn-social {
+  flex: none;
+  width: 100%;
+}
+
 @supports (appearance: base-select) {
   select,
   ::picker(select) {

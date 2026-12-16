@@ -831,12 +831,21 @@ function toggleSidebar() {
   document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : 'auto'
 }
 
-function handleLogout(event) {
+async function handleLogout(event) {
   event?.preventDefault()
-  if (realtimeCleanup) void realtimeCleanup()
-  else if (window.InterviaRealtime) void window.InterviaRealtime.clearSession()
-  api.clearSession()
-  window.location.href = 'index.html'
+  try {
+    if (realtimeCleanup) {
+      await realtimeCleanup()
+      realtimeCleanup = null
+    } else if (window.InterviaRealtime) {
+      await window.InterviaRealtime.clearSession()
+    }
+    api.clearSession()
+    window.location.href = 'index.html'
+  } catch (error) {
+    console.error('Could not sign out of Supabase:', error)
+    window.InterviaUI.notify('Could not complete sign out. Please try again.', 'error')
+  }
 }
 
 function toggleMessagePopup(event) {

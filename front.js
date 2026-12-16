@@ -101,12 +101,19 @@ async function submitAuthForm(form, path, body, loadingText) {
   }
 }
 
-async function completeGoogleSignIn() {
+function clearOAuthSignupState() {
+  sessionStorage.removeItem('interviaOAuthSignupRole')
+  sessionStorage.removeItem('interviaOAuthSignupPhone')
+  sessionStorage.removeItem('interviaGoogleSignupRole')
+  sessionStorage.removeItem('interviaGoogleSignupPhone')
+}
+
+async function completeOAuthSignIn() {
   if (!window.InterviaAuth?.isOAuthCallback()) return
 
   try {
     const authSession = await window.InterviaAuth.getSession()
-    if (!authSession) throw new Error('Google did not return an authenticated session')
+    if (!authSession) throw new Error('The social provider did not return an authenticated session')
 
     const session = {
       token: authSession.access_token,
@@ -114,52 +121,52 @@ async function completeGoogleSignIn() {
       expiresAt: authSession.expires_at,
     }
     api.setSession(session)
-    const role = sessionStorage.getItem('interviaGoogleSignupRole') || 'customer'
-    const phone = sessionStorage.getItem('interviaGoogleSignupPhone')
+    const role = sessionStorage.getItem('interviaOAuthSignupRole')
+      || sessionStorage.getItem('interviaGoogleSignupRole')
+      || 'customer'
+    const phone = sessionStorage.getItem('interviaOAuthSignupPhone')
+      || sessionStorage.getItem('interviaGoogleSignupPhone')
     const { user } = await api.post('/auth/complete-oauth-profile', { role, ...(phone ? { phone } : {}) })
     api.setSession({ ...session, user })
-    sessionStorage.removeItem('interviaGoogleSignupRole')
-    sessionStorage.removeItem('interviaGoogleSignupPhone')
+    clearOAuthSignupState()
     window.location.replace('home.html')
   } catch (error) {
     api.clearSession()
-    sessionStorage.removeItem('interviaGoogleSignupRole')
-    sessionStorage.removeItem('interviaGoogleSignupPhone')
+    clearOAuthSignupState()
     const { error: signOutError } = await window.InterviaSupabaseClient?.auth.signOut({ scope: 'local' }) || {}
-    if (signOutError) console.error('Could not clear the incomplete Google sign-in session', signOutError)
+    if (signOutError) console.error('Could not clear the incomplete social sign-in session', signOutError)
     window.InterviaUI.notify(error.message, 'error')
   }
 }
 
-async function startGoogleSignIn(button) {
+async function startOAuthSignIn(button) {
+  const { oauthProvider: provider, oauthFlow: flow } = button.dataset
   if (!window.InterviaAuth) {
-    window.InterviaUI.notify('Google sign-in could not be initialized. Check the Supabase frontend configuration.', 'error')
+    window.InterviaUI.notify('Social sign-in could not be initialized. Check the Supabase frontend configuration.', 'error')
     return
   }
 
-  if (button.dataset.googleAuth === 'signup') {
+  if (flow === 'signup') {
     const form = document.getElementById('signupForm')
     const phoneField = form?.elements.namedItem('phone')
     if (phoneField) phoneField.value = phoneField.value.replace(/\D/g, '')
     if (!phoneField || !/^[0-9]{11}$/.test(phoneField.value)) {
-      window.InterviaUI.notify('Enter a phone number using exactly 11 digits before continuing with Google.', 'warning')
+      window.InterviaUI.notify('Enter a phone number using exactly 11 digits before continuing with social sign-in.', 'warning')
       phoneField?.focus()
       return
     }
     const role = form.elements.namedItem('role').value || 'customer'
-    sessionStorage.setItem('interviaGoogleSignupRole', role)
-    sessionStorage.setItem('interviaGoogleSignupPhone', phoneField.value)
+    sessionStorage.setItem('interviaOAuthSignupRole', role)
+    sessionStorage.setItem('interviaOAuthSignupPhone', phoneField.value)
   } else {
-    sessionStorage.removeItem('interviaGoogleSignupRole')
-    sessionStorage.removeItem('interviaGoogleSignupPhone')
+    clearOAuthSignupState()
   }
 
   button.disabled = true
   try {
-    await window.InterviaAuth.signInWithGoogle()
+    await window.InterviaAuth.signInWithProvider(provider)
   } catch (error) {
-    sessionStorage.removeItem('interviaGoogleSignupRole')
-    sessionStorage.removeItem('interviaGoogleSignupPhone')
+    clearOAuthSignupState()
     window.InterviaUI.notify(error.message, 'error')
     button.disabled = false
   }
@@ -226,11 +233,11 @@ function closeLightbox() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  void completeGoogleSignIn()
+  void completeOAuthSignIn()
   document.getElementById('loginForm')?.addEventListener('submit', handleLogin)
   document.getElementById('signupForm')?.addEventListener('submit', handleSignup)
-  document.querySelectorAll('[data-google-auth]').forEach((button) => {
-    button.addEventListener('click', () => startGoogleSignIn(button))
+  document.querySelectorAll('[data-oauth-provider]').forEach((button) => {
+    button.addEventListener('click', () => startOAuthSignIn(button))
   })
   document.querySelectorAll('[data-open-modal]').forEach((button) => {
     button.addEventListener('click', () => openModal(button.dataset.openModal))
