@@ -112,7 +112,7 @@
 .app-confirm-dialog h2 {
   margin: 0 0 8px;
   color: var(--primary, #1e5c3a);
-  font-family: 'Playfair Display', serif;
+  font-family: 'Inter', sans-serif;
   font-size: 22px;
 }
 
