@@ -3,7 +3,8 @@ create extension if not exists pgcrypto;
 create table if not exists public.users (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
-  email text not null unique,
+  email text unique,
+  username text,
   role text not null check (role in ('farmer', 'customer')),
   role_setup_required boolean not null default false,
   municipality text not null default 'Agusan del Norte',
@@ -16,6 +17,10 @@ alter table public.users
   add column if not exists role_setup_required boolean not null default false;
 alter table public.users
   add column if not exists avatar_url text;
+alter table public.users
+  add column if not exists username text;
+alter table public.users
+  alter column email drop not null;
 
 create or replace function public.handle_new_auth_user()
 returns trigger
@@ -26,18 +31,24 @@ as $$
 declare
   v_role text := new.raw_user_meta_data->>'role';
   v_role_setup_required boolean := true;
+  v_username text;
+  v_profile_email text;
 begin
+  v_username := nullif(lower(btrim(new.raw_user_meta_data->>'username')), '');
+  v_profile_email := case when v_username is not null then null else lower(new.email) end;
+
   if v_role is not null and v_role in ('farmer', 'customer') then
     v_role_setup_required := false;
   else
     v_role := 'customer';
   end if;
 
-  insert into public.users (id, full_name, email, role, role_setup_required, municipality, phone)
+  insert into public.users (id, full_name, email, username, role, role_setup_required, municipality, phone)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.email),
-    lower(new.email),
+    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.email, v_username, 'Intervia user'),
+    v_profile_email,
+    v_username,
     v_role,
     v_role_setup_required,
     coalesce(new.raw_user_meta_data->>'municipality', 'Agusan del Norte'),
@@ -46,6 +57,7 @@ begin
   on conflict (id) do update set
     full_name = excluded.full_name,
     email = excluded.email,
+    username = excluded.username,
     role = excluded.role,
     role_setup_required = excluded.role_setup_required,
     municipality = excluded.municipality,
@@ -68,7 +80,9 @@ set search_path = pg_catalog, public
 as $$
 begin
   if new.email is distinct from old.email then
-    update public.users set email = lower(new.email) where id = new.id;
+    update public.users
+    set email = case when username is not null then null else lower(new.email) end
+    where id = new.id;
   end if;
   return new;
 end;
@@ -79,11 +93,15 @@ create trigger on_auth_user_email_updated
 after update of email on auth.users
 for each row execute function public.sync_auth_user_email();
 
-insert into public.users (id, full_name, email, role, municipality, phone)
+insert into public.users (id, full_name, email, username, role, municipality, phone)
 select
   auth_user.id,
-  coalesce(auth_user.raw_user_meta_data->>'full_name', auth_user.raw_user_meta_data->>'name', auth_user.email),
-  lower(auth_user.email),
+  coalesce(auth_user.raw_user_meta_data->>'full_name', auth_user.raw_user_meta_data->>'name', auth_user.email, 'Intervia user'),
+  case
+    when nullif(btrim(auth_user.raw_user_meta_data->>'username'), '') is not null then null
+    else lower(auth_user.email)
+  end,
+  nullif(lower(btrim(auth_user.raw_user_meta_data->>'username')), ''),
   case
     when auth_user.raw_user_meta_data->>'role' in ('farmer', 'customer')
       then auth_user.raw_user_meta_data->>'role'
@@ -145,6 +163,9 @@ create table if not exists public.order_notifications (
 );
 
 create index if not exists products_farmer_id_idx on public.products (farmer_id);
+create unique index if not exists users_username_ci_unique_idx
+  on public.users (lower(username))
+  where username is not null;
 create index if not exists products_category_idx on public.products (category);
 create index if not exists cart_items_user_id_idx on public.cart_items (user_id);
 create index if not exists orders_customer_id_created_at_idx on public.orders (customer_id, created_at desc);
@@ -394,12 +415,12 @@ begin
   select array_agg(profile.id order by demo.farmer_number)
   into v_farmer_ids
   from (values
-    (1, 'testfarmer1@intervia.local'),
-    (2, 'testfarmer2@intervia.local'),
-    (3, 'testfarmer3@intervia.local')
-  ) as demo(farmer_number, email)
+    (1, 'testfarmer1'),
+    (2, 'testfarmer2'),
+    (3, 'testfarmer3')
+  ) as demo(farmer_number, username)
   left join public.users profile
-    on lower(profile.email) = demo.email
+    on lower(profile.username) = demo.username
     and profile.role = 'farmer';
 
   if v_farmer_ids[1] is null or v_farmer_ids[2] is null or v_farmer_ids[3] is null then

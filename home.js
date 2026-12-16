@@ -572,10 +572,10 @@ function handleProfileUpdate(event) {
   const button = form.querySelector('.btn-save')
   const body = {
     full_name: form.elements.namedItem('full_name').value.trim(),
-    email: form.elements.namedItem('email').value.trim(),
     phone: form.elements.namedItem('phone').value.trim(),
     municipality: form.elements.namedItem('municipality').value.trim(),
   }
+  if (!currentUser.username) body.email = form.elements.namedItem('email').value.trim()
   button.disabled = true
   api.put(`/users/${encodeURIComponent(currentUser.id)}`, body)
     .then((result) => {
@@ -585,7 +585,7 @@ function handleProfileUpdate(event) {
       document.getElementById('profileName').textContent = result.user.full_name
       document.getElementById('welcomeName').textContent = result.user.full_name.split(' ')[0]
       document.getElementById('profileFullName').value = result.user.full_name
-      document.getElementById('profileEmail').value = result.user.email
+      updateProfileIdentity(result.user)
       document.getElementById('profilePhone').value = result.user.phone || ''
       document.getElementById('profileMunicipality').value = result.user.municipality || ''
       document.getElementById('deliveryContact').value = result.user.phone || ''
@@ -601,6 +601,16 @@ function updateProfilePhoto(url) {
   const imageUrl = url || 'images/farmer.jpg'
   document.getElementById('userProfileImage').src = imageUrl
   document.getElementById('sidebarAvatar').src = imageUrl
+}
+
+function updateProfileIdentity(user) {
+  const identityField = document.getElementById('profileEmail')
+  const identityLabel = document.getElementById('profileIdentityLabel')
+  const hasUsername = Boolean(user.username)
+  identityLabel.textContent = hasUsername ? 'Username' : 'Email Address'
+  identityField.value = hasUsername ? user.username : user.email || ''
+  identityField.readOnly = hasUsername
+  identityField.required = !hasUsername
 }
 
 async function handleProfilePhotoSelection(event) {
@@ -693,7 +703,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('welcomeName').textContent = currentUser.full_name.split(' ')[0]
   document.getElementById('profileName').textContent = currentUser.full_name
   document.getElementById('profileFullName').value = currentUser.full_name
-  document.getElementById('profileEmail').value = currentUser.email
+  updateProfileIdentity(currentUser)
   document.getElementById('profilePhone').value = currentUser.phone || ''
   document.getElementById('profileMunicipality').value = currentUser.municipality || ''
   updateProfilePhoto(currentUser.avatar_url)
