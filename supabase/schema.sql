@@ -385,41 +385,49 @@ begin
 end;
 $$;
 
--- Optional catalog seed. Register a farmer first; this uses that farmer's real account
--- and is idempotent, so no seeded login, cart, or order is created.
+-- Optional catalog seed. Register all three demo farmers first; listings are split
+-- evenly between their real accounts and this block is safe to rerun.
 do $$
 declare
-  v_farmer_id uuid;
+  v_farmer_ids uuid[];
 begin
-  select id into v_farmer_id
-  from public.users
-  where role = 'farmer'
-  order by created_at
-  limit 1;
+  select array_agg(profile.id order by demo.farmer_number)
+  into v_farmer_ids
+  from (values
+    (1, 'testfarmer1@intervia.local'),
+    (2, 'testfarmer2@intervia.local'),
+    (3, 'testfarmer3@intervia.local')
+  ) as demo(farmer_number, email)
+  left join public.users profile
+    on lower(profile.email) = demo.email
+    and profile.role = 'farmer';
 
-  if v_farmer_id is not null then
+  if v_farmer_ids[1] is null or v_farmer_ids[2] is null or v_farmer_ids[3] is null then
+    raise notice 'Register all three testfarmer accounts as farmer users before running the sample catalog seed.';
+  else
     insert into public.products (farmer_id, name, category, price_per_unit, unit, stock_quantity, image_url)
-    select v_farmer_id, seed.name, seed.category, seed.price, seed.unit, seed.stock, seed.image
+    select v_farmer_ids[seed.farmer_number], seed.name, seed.category, seed.price, seed.unit, seed.stock, seed.image
     from (values
-      ('Carabao Mango', 'Fruit', 140.00::numeric, 'kg', 80, 'images/Mango.jpg'),
-      ('Bitter Gourd (Ampalaya)', 'Vegetable', 55.00::numeric, 'kg', 45, 'images/ampalaya.png'),
-      ('String Beans (Batong)', 'Vegetable', 30.00::numeric, 'bundle', 35, 'images/batong.webp'),
-      ('Fresh Calamansi', 'Fruit', 60.00::numeric, 'kg', 70, 'images/calamansi.webp'),
-      ('Carrots', 'Vegetable', 75.00::numeric, 'kg', 40, 'images/carrot.jpg'),
-      ('Fresh Ginger', 'Spice', 90.00::numeric, 'kg', 55, 'images/ginger2.jpg'),
-      ('Grapes', 'Fruit', 50.00::numeric, 'kg', 20, 'images/grapes.jpg'),
-      ('Siling Labuyo', 'Spice', 150.00::numeric, 'kg', 25, 'images/laboyo.jpg'),
-      ('Native Ginger (Luya)', 'Spice', 90.00::numeric, 'kg', 55, 'images/luya.webp'),
-      ('Okra', 'Vegetable', 40.00::numeric, 'kg', 45, 'images/okra.jpg'),
-      ('Native Papaya', 'Fruit', 35.00::numeric, 'kg', 60, 'images/papaya.jpg'),
-      ('Banana (Saba)', 'Fruit', 45.00::numeric, 'bundle', 30, 'images/saba.webp'),
-      ('Red Onions (Sibuyas)', 'Vegetable', 180.00::numeric, 'kg', 30, 'images/sibuyas.jpg'),
-      ('Sweet Potato (Kamote)', 'Vegetable', 80.00::numeric, 'kg', 50, 'images/sweet_potato.jpg'),
-      ('Native Eggplant (Talong)', 'Vegetable', 40.00::numeric, 'kg', 40, 'images/talong.webp')
-    ) as seed(name, category, price, unit, stock, image)
+      (1, 'Carabao Mango', 'Fruit', 140.00::numeric, 'kg', 80, 'images/Mango.jpg'),
+      (1, 'Bitter Gourd (Ampalaya)', 'Vegetable', 55.00::numeric, 'kg', 45, 'images/ampalaya.png'),
+      (1, 'String Beans (Batong)', 'Vegetable', 30.00::numeric, 'bundle', 35, 'images/batong.webp'),
+      (1, 'Fresh Calamansi', 'Fruit', 60.00::numeric, 'kg', 70, 'images/calamansi.webp'),
+      (1, 'Carrots', 'Vegetable', 75.00::numeric, 'kg', 40, 'images/carrot.jpg'),
+      (2, 'Fresh Ginger', 'Spice', 90.00::numeric, 'kg', 55, 'images/ginger2.jpg'),
+      (2, 'Grapes', 'Fruit', 50.00::numeric, 'kg', 20, 'images/grapes.jpg'),
+      (2, 'Siling Labuyo', 'Spice', 150.00::numeric, 'kg', 25, 'images/laboyo.jpg'),
+      (2, 'Native Ginger (Luya)', 'Spice', 90.00::numeric, 'kg', 55, 'images/luya.webp'),
+      (2, 'Okra', 'Vegetable', 40.00::numeric, 'kg', 45, 'images/okra.jpg'),
+      (3, 'Native Papaya', 'Fruit', 35.00::numeric, 'kg', 60, 'images/papaya.jpg'),
+      (3, 'Banana (Saba)', 'Fruit', 45.00::numeric, 'bundle', 30, 'images/saba.webp'),
+      (3, 'Red Onions (Sibuyas)', 'Vegetable', 180.00::numeric, 'kg', 30, 'images/sibuyas.jpg'),
+      (3, 'Sweet Potato (Kamote)', 'Vegetable', 80.00::numeric, 'kg', 50, 'images/sweet_potato.jpg'),
+      (3, 'Native Eggplant (Talong)', 'Vegetable', 40.00::numeric, 'kg', 40, 'images/talong.webp')
+    ) as seed(farmer_number, name, category, price, unit, stock, image)
     where not exists (
       select 1 from public.products existing
-      where existing.farmer_id = v_farmer_id and existing.name = seed.name
+      where existing.farmer_id = v_farmer_ids[seed.farmer_number]
+        and existing.name = seed.name
     );
   end if;
 end;
