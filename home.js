@@ -11,6 +11,10 @@ let currentEditId = null
 let hapiMarketPriceResult = null
 let realtimeCleanup
 let productImagePreviewUrl = null
+const marketPriceFilterOptions = {
+  marketProductFilter: [],
+  marketLocationFilter: [],
+}
 
 const PRODUCT_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024
@@ -161,12 +165,10 @@ function getUniqueFilterOptions(values) {
 }
 
 function populateMarketPriceFilters() {
-  const productSelect = document.getElementById('marketProductFilter')
-  const locationSelect = document.getElementById('marketLocationFilter')
-  if (!productSelect || !locationSelect) return
+  const productInput = document.getElementById('marketProductFilter')
+  const locationInput = document.getElementById('marketLocationFilter')
+  if (!productInput || !locationInput) return
 
-  const selectedProduct = productSelect.value
-  const selectedLocation = locationSelect.value
   const hapiRecords = hapiMarketPriceResult?.data || []
   const productOptions = getUniqueFilterOptions([
     ...products.map((product) => product.name),
@@ -177,22 +179,162 @@ function populateMarketPriceFilters() {
     ...hapiRecords.flatMap((record) => [record.market_name, record.admin2_name, record.admin1_name]),
   ])
 
-  function setOptions(select, placeholder, options, selected) {
-    const allOption = document.createElement('option')
-    allOption.value = ''
-    allOption.textContent = placeholder
-    select.replaceChildren(allOption)
-    for (const label of options) {
-      const option = document.createElement('option')
-      option.value = label
-      option.textContent = label
-      select.append(option)
+  for (const [input, options] of [[productInput, productOptions], [locationInput, locationOptions]]) {
+    marketPriceFilterOptions[input.id] = options
+    const selected = input.dataset.selectedValue
+    if (selected && !options.includes(selected)) {
+      input.value = ''
+      delete input.dataset.selectedValue
+      delete input.dataset.searching
     }
-    select.value = options.includes(selected) ? selected : ''
+    if (!document.getElementById(input.getAttribute('aria-controls')).hidden) {
+      renderMarketFilterOptions(input)
+    }
+  }
+}
+
+function getMarketFilterElements(input) {
+  return {
+    wrapper: input.closest('.market-combobox'),
+    listbox: document.getElementById(input.getAttribute('aria-controls')),
+  }
+}
+
+function setMarketFilterExpanded(input, expanded) {
+  const { wrapper, listbox } = getMarketFilterElements(input)
+  const toggle = wrapper.querySelector('.market-combobox-toggle')
+  input.setAttribute('aria-expanded', String(expanded))
+  toggle.setAttribute('aria-expanded', String(expanded))
+  listbox.hidden = !expanded
+  if (!expanded) {
+    input.removeAttribute('aria-activedescendant')
+    delete input.dataset.activeIndex
+  }
+}
+
+function renderMarketFilterOptions(input) {
+  const { listbox } = getMarketFilterElements(input)
+  const search = input.dataset.searching === 'true' ? input.value.trim().toLowerCase() : ''
+  const selected = input.dataset.selectedValue ?? (input.value ? null : '')
+  const choices = [
+    { value: '', label: input.placeholder },
+    ...marketPriceFilterOptions[input.id].map((label) => ({ value: label, label })),
+  ].filter((choice) => !search || choice.label.toLowerCase().includes(search))
+
+  listbox.replaceChildren()
+  if (!choices.length) {
+    const emptyState = document.createElement('div')
+    emptyState.className = 'market-filter-empty'
+    emptyState.textContent = 'No matching choices'
+    listbox.append(emptyState)
+    delete input.dataset.activeIndex
+    input.removeAttribute('aria-activedescendant')
+    return
   }
 
-  setOptions(productSelect, 'All products and commodities', productOptions, selectedProduct)
-  setOptions(locationSelect, 'All markets and locations', locationOptions, selectedLocation)
+  choices.forEach((choice, index) => {
+    const option = document.createElement('div')
+    option.id = `${input.id}Option${index}`
+    option.className = 'market-filter-option'
+    option.setAttribute('role', 'option')
+    option.setAttribute('aria-selected', String(choice.value === selected))
+    option.dataset.value = choice.value
+    option.textContent = choice.label
+    option.addEventListener('pointerdown', (event) => {
+      event.preventDefault()
+      selectMarketFilterOption(input, choice.value)
+    })
+    listbox.append(option)
+  })
+
+  delete input.dataset.activeIndex
+  input.removeAttribute('aria-activedescendant')
+}
+
+function openMarketFilter(input) {
+  renderMarketFilterOptions(input)
+  setMarketFilterExpanded(input, true)
+}
+
+function closeMarketFilter(input) {
+  setMarketFilterExpanded(input, false)
+}
+
+function selectMarketFilterOption(input, value) {
+  input.value = value
+  delete input.dataset.searching
+  if (value) input.dataset.selectedValue = value
+  else delete input.dataset.selectedValue
+  closeMarketFilter(input)
+  renderFilteredMarketPrices()
+}
+
+function setActiveMarketFilterOption(input, index) {
+  const { listbox } = getMarketFilterElements(input)
+  const options = [...listbox.querySelectorAll('[role="option"]')]
+  if (!options.length) return
+  const activeIndex = (index + options.length) % options.length
+  options.forEach((option, optionIndex) => option.classList.toggle('is-active', optionIndex === activeIndex))
+  input.dataset.activeIndex = String(activeIndex)
+  input.setAttribute('aria-activedescendant', options[activeIndex].id)
+  options[activeIndex].scrollIntoView({ block: 'nearest' })
+}
+
+function initializeMarketPriceFilters() {
+  for (const input of document.querySelectorAll('#marketProductFilter, #marketLocationFilter')) {
+    const { wrapper, listbox } = getMarketFilterElements(input)
+    const toggle = wrapper.querySelector('.market-combobox-toggle')
+
+    input.addEventListener('focus', () => {
+      if (input.dataset.selectedValue) input.select()
+      openMarketFilter(input)
+    })
+    input.addEventListener('input', () => {
+      delete input.dataset.selectedValue
+      input.dataset.searching = 'true'
+      openMarketFilter(input)
+      renderFilteredMarketPrices()
+    })
+    input.addEventListener('keydown', (event) => {
+      const activeIndex = Number(input.dataset.activeIndex ?? -1)
+      const optionCount = listbox.querySelectorAll('[role="option"]').length
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        if (listbox.hidden) openMarketFilter(input)
+        const nextIndex = event.key === 'ArrowDown'
+          ? (input.dataset.activeIndex === undefined ? 0 : activeIndex + 1)
+          : (input.dataset.activeIndex === undefined ? optionCount - 1 : activeIndex - 1)
+        setActiveMarketFilterOption(input, nextIndex)
+      } else if (event.key === 'Enter' && !listbox.hidden) {
+        const activeId = input.getAttribute('aria-activedescendant')
+        const activeOption = activeId ? document.getElementById(activeId) : null
+        if (activeOption) {
+          event.preventDefault()
+          selectMarketFilterOption(input, activeOption.dataset.value)
+        }
+      } else if (event.key === 'Escape' && !listbox.hidden) {
+        event.preventDefault()
+        closeMarketFilter(input)
+      }
+    })
+    toggle.addEventListener('click', () => {
+      const wasExpanded = !listbox.hidden
+      input.focus()
+      if (wasExpanded) closeMarketFilter(input)
+      else openMarketFilter(input)
+    })
+    wrapper.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!wrapper.contains(document.activeElement)) closeMarketFilter(input)
+      }, 0)
+    })
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    for (const input of document.querySelectorAll('#marketProductFilter, #marketLocationFilter')) {
+      if (!input.closest('.market-combobox').contains(event.target)) closeMarketFilter(input)
+    }
+  })
 }
 
 function matchesMarketPriceFilters(productText, locationText, filters) {
@@ -206,8 +348,12 @@ function renderFilteredMarketPrices() {
 }
 
 function clearMarketPriceFilters() {
-  document.getElementById('marketProductFilter').value = ''
-  document.getElementById('marketLocationFilter').value = ''
+  for (const input of document.querySelectorAll('#marketProductFilter, #marketLocationFilter')) {
+    input.value = ''
+    delete input.dataset.selectedValue
+    delete input.dataset.searching
+    closeMarketFilter(input)
+  }
   renderFilteredMarketPrices()
 }
 
@@ -935,9 +1081,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearTimeout(window.interviaSearchTimer)
     window.interviaSearchTimer = setTimeout(loadProducts, 250)
   })
-  const handleMarketPriceFilter = () => renderFilteredMarketPrices()
-  document.getElementById('marketProductFilter').addEventListener('change', handleMarketPriceFilter)
-  document.getElementById('marketLocationFilter').addEventListener('change', handleMarketPriceFilter)
+  initializeMarketPriceFilters()
   document.querySelectorAll('.modal-overlay').forEach((modal) => {
     modal.addEventListener('click', (event) => {
       if (event.target === modal) {
