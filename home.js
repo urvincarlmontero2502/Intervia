@@ -270,6 +270,7 @@ function openQtyModal(product) {
   const input = document.getElementById('qty-input')
   input.value = 1
   input.max = currentProduct.stock_quantity
+  updateSelectedQuantityTotal()
   document.getElementById('qtyModal').style.display = 'flex'
   renderIcons()
 }
@@ -282,6 +283,15 @@ function adjustQty(amount) {
   const input = document.getElementById('qty-input')
   const maximum = Number(input.max) || Number.MAX_SAFE_INTEGER
   input.value = Math.max(1, Math.min(maximum, Number(input.value) + amount))
+  updateSelectedQuantityTotal()
+}
+
+function updateSelectedQuantityTotal() {
+  if (!currentProduct) return
+  const quantity = Number(document.getElementById('qty-input').value) || 1
+  document.getElementById('qty-selected-total').textContent = formatPrice(
+    Number(currentProduct.price_per_unit) * quantity,
+  )
 }
 
 async function confirmAdd() {
@@ -312,31 +322,40 @@ function toggleCart() {
 function updateCartUI() {
   const container = document.getElementById('cartItemsList')
   if (!container) return
-  const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-  document.getElementById('cartCountLabel').textContent = `${totalQuantity} ITEMS`
+  const totalQuantity = cartItems.reduce((sum, item) => sum + Number(item.quantity), 0)
+  const itemLabel = totalQuantity === 1 ? 'ITEM' : 'ITEMS'
+  document.getElementById('cartCountLabel').textContent = `${totalQuantity} ${itemLabel}`
   document.getElementById('cart-badge').textContent = totalQuantity
   container.innerHTML = cartItems.length
     ? cartItems.map((item) => {
       const product = item.product
-      return `<div class="cart-item" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee;">
-        <img src="${escapeHtml(imageUrl(product.image_url))}" class="cart-item-img" alt="${escapeHtml(product.name)}" style="width:50px;height:50px;border-radius:6px;object-fit:cover;">
-        <div class="cart-item-info" style="flex:1;">
-          <div class="cart-item-name" style="font-weight:600;">${escapeHtml(product.name)}</div>
-          <div class="cart-item-meta" style="font-size:.8rem;color:#777;">${formatUnitPrice(product)}</div>
-          <div class="cart-item-qty-price" style="display:flex;align-items:center;gap:6px;margin-top:5px;">
-            <button type="button" class="qty-btn" data-action="cart-quantity" data-id="${escapeHtml(item.id)}" data-quantity="${item.quantity - 1}" aria-label="Decrease quantity">−</button>
-            <span>Qty: ${item.quantity}</span>
-            <button type="button" class="qty-btn" data-action="cart-quantity" data-id="${escapeHtml(item.id)}" data-quantity="${item.quantity + 1}" aria-label="Increase quantity">+</button>
+      const quantity = Number(item.quantity)
+      const lineTotal = Number(product.price_per_unit) * quantity
+      return `<div class="cart-item">
+        <img src="${escapeHtml(imageUrl(product.image_url))}" alt="${escapeHtml(product.name)}">
+        <div class="cart-item-info">
+          <div class="cart-item-name">${escapeHtml(product.name)}</div>
+          <div class="cart-item-meta">${formatUnitPrice(product)}</div>
+          <div class="cart-item-qty-price">
+            <button type="button" class="qty-btn" data-action="cart-quantity" data-id="${escapeHtml(item.id)}" data-quantity="${quantity - 1}" aria-label="Decrease quantity">−</button>
+            <span>Qty: ${quantity}</span>
+            <button type="button" class="qty-btn" data-action="cart-quantity" data-id="${escapeHtml(item.id)}" data-quantity="${quantity + 1}" aria-label="Increase quantity">+</button>
           </div>
         </div>
-        <button class="btn-remove-item" type="button" data-action="remove-cart-item" data-id="${escapeHtml(item.id)}" aria-label="Remove item" style="background:none;border:0;color:#ff4d4d;cursor:pointer;">
-          <i data-lucide="trash-2"></i>
-        </button>
+        <div class="cart-item-actions">
+          <strong class="cart-item-line-total">${formatPrice(lineTotal)}</strong>
+          <button class="btn-remove-item" type="button" data-action="remove-cart-item" data-id="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(product.name)}">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
       </div>`
     }).join('')
     : '<div class="empty-cart-msg" style="text-align:center;padding:40px 20px;"><p style="color:#666;">Your basket is empty</p></div>'
 
-  const subtotal = cartItems.reduce((sum, item) => sum + Number(item.product.price_per_unit) * item.quantity, 0)
+  const subtotal = cartItems.reduce(
+    (sum, item) => sum + Number(item.product.price_per_unit) * Number(item.quantity),
+    0,
+  )
   document.getElementById('cartSubtotal').textContent = formatPrice(subtotal)
   document.getElementById('cartTotalAmount').textContent = formatPrice(subtotal)
   renderIcons()
