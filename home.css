@@ -1373,7 +1373,7 @@ body {
 
 /* --- FOOTER: FLAT & FIXED --- */
 .cart-footer {
-  padding: 30px;
+  padding: 20px 24px;
   background: #ffffff;
   border-top: 1px solid #f1f5f9;
 }
@@ -1588,8 +1588,8 @@ body {
 
 .summary-card {
   background: white;
-  padding: 24px;
-  border-radius: 20px;
+  padding: 16px 18px;
+  border-radius: 16px;
   box-shadow: 0 -10px 25px rgba(0, 0, 0, 0.03);
   margin-top: auto;
   border: 1px solid #f1f5f9;
@@ -1598,23 +1598,24 @@ body {
 .summary-line {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 14px;
+  margin-bottom: 8px;
+  font-size: 13px;
   color: var(--text-light);
 }
 
 .summary-line.total {
-  margin-top: 18px;
-  padding-top: 18px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 2px dashed #e2e8f0;
   font-weight: 800;
-  font-size: 20px;
+  font-size: 17px;
   color: var(--primary);
 }
 
 .btn-checkout-modern {
   width: 100%;
-  padding: 16px;
+  margin-top: 16px;
+  padding: 14px;
   background: var(--primary);
   color: white;
   border: none;
