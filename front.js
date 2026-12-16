@@ -108,12 +108,84 @@ function clearOAuthSignupState() {
   sessionStorage.removeItem('interviaGoogleSignupPhone')
 }
 
+async function cancelOAuthSignIn() {
+  api.clearSession()
+  clearOAuthSignupState()
+  const { error } = await window.InterviaSupabaseClient?.auth.signOut({ scope: 'local' }) || {}
+  if (error) console.error('Could not clear the incomplete social sign-in session', error)
+}
+
+function showProfileForm(session) {
+  const role = sessionStorage.getItem('interviaOAuthSignupRole') || 'customer'
+  const phone = sessionStorage.getItem('interviaOAuthSignupPhone') || ''
+
+  document.querySelectorAll('.modal-overlay').forEach((modal) => closeModal(modal.id))
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="completeProfileModal" class="modal-overlay" style="display:none">
+      <div class="modal-content" style="max-width:420px;width:92%">
+        <div class="modal-header">
+          <h2 class="modal-title">Complete your profile</h2>
+        </div>
+        <form id="completeProfileForm" class="auth-form">
+          <div class="input-group">
+            <label for="cpRole">Account type</label>
+            <select id="cpRole" name="role" required>
+              <option value="customer">Customer</option>
+              <option value="farmer">Farmer</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="cpPhone">Phone number</label>
+            <input id="cpPhone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" placeholder="09XXXXXXXXX" required>
+          </div>
+          <div class="input-group">
+            <label for="cpMunicipality">Municipality</label>
+            <input id="cpMunicipality" name="municipality" type="text" required>
+          </div>
+          <button type="submit" class="btn-signup">Finish sign up</button>
+          <button type="button" id="cpCancel" class="btn-signup">Cancel</button>
+        </form>
+      </div>
+    </div>`)
+
+  const form = document.getElementById('completeProfileForm')
+  form.elements.namedItem('role').value = role
+  form.elements.namedItem('phone').value = phone
+  openModal('completeProfileModal')
+
+  document.getElementById('cpCancel').addEventListener('click', async () => {
+    await cancelOAuthSignIn()
+    window.location.replace(window.location.pathname)
+  })
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const button = form.querySelector('[type="submit"]')
+    button.disabled = true
+    try {
+      api.setSession(session)
+      const { user } = await api.post('/auth/complete-oauth-profile', {
+        role: form.elements.namedItem('role').value,
+        phone: form.elements.namedItem('phone').value.trim(),
+        municipality: form.elements.namedItem('municipality').value.trim(),
+      })
+      api.setSession({ ...session, user })
+      clearOAuthSignupState()
+      window.location.replace('home.html')
+    } catch (error) {
+      api.clearSession()
+      window.InterviaUI.notify(error.message, 'error')
+      button.disabled = false
+    }
+  })
+}
+
 async function completeOAuthSignIn() {
   if (!window.InterviaAuth?.isOAuthCallback()) return
 
   try {
     const authSession = await window.InterviaAuth.getSession()
-    if (!authSession) throw new Error('The social provider did not return an authenticated session')
+    if (!authSession) throw new Error('Google did not return an authenticated session')
 
     const session = {
       token: authSession.access_token,
@@ -121,20 +193,20 @@ async function completeOAuthSignIn() {
       expiresAt: authSession.expires_at,
     }
     api.setSession(session)
-    const role = sessionStorage.getItem('interviaOAuthSignupRole')
-      || sessionStorage.getItem('interviaGoogleSignupRole')
-      || 'customer'
-    const phone = sessionStorage.getItem('interviaOAuthSignupPhone')
-      || sessionStorage.getItem('interviaGoogleSignupPhone')
-    const { user } = await api.post('/auth/complete-oauth-profile', { role, ...(phone ? { phone } : {}) })
+    const { user, needsProfile } = await api.post('/auth/complete-oauth-profile', {})
+
+    if (needsProfile) {
+      // Stay signed out of the app until the form is submitted.
+      api.clearSession()
+      showProfileForm(session)
+      return
+    }
+
     api.setSession({ ...session, user })
     clearOAuthSignupState()
     window.location.replace('home.html')
   } catch (error) {
-    api.clearSession()
-    clearOAuthSignupState()
-    const { error: signOutError } = await window.InterviaSupabaseClient?.auth.signOut({ scope: 'local' }) || {}
-    if (signOutError) console.error('Could not clear the incomplete social sign-in session', signOutError)
+    await cancelOAuthSignIn()
     window.InterviaUI.notify(error.message, 'error')
   }
 }
@@ -146,17 +218,13 @@ async function startOAuthSignIn(button) {
     return
   }
 
+  clearOAuthSignupState()
   if (flow === 'signup') {
+    // Used to pre-fill the "Complete your profile" form.
     const form = document.getElementById('signupForm')
-    const role = form?.elements.namedItem('role')?.value || 'customer'
-    sessionStorage.setItem('interviaOAuthSignupRole', role)
-
-    // Phone is optional for social sign-up: keep it only if it is a valid 11-digit number.
+    sessionStorage.setItem('interviaOAuthSignupRole', form?.elements.namedItem('role')?.value || 'customer')
     const phone = (form?.elements.namedItem('phone')?.value || '').replace(/\D/g, '')
     if (/^[0-9]{11}$/.test(phone)) sessionStorage.setItem('interviaOAuthSignupPhone', phone)
-    else sessionStorage.removeItem('interviaOAuthSignupPhone')
-  } else {
-    clearOAuthSignupState()
   }
 
   button.disabled = true
@@ -230,6 +298,9 @@ function closeLightbox() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Facebook login is no longer offered.
+  document.querySelectorAll('[data-oauth-provider="facebook"]').forEach((button) => button.remove())
+
   void completeOAuthSignIn()
   document.getElementById('loginForm')?.addEventListener('submit', handleLogin)
   document.getElementById('signupForm')?.addEventListener('submit', handleSignup)
