@@ -88,6 +88,7 @@ async function loadProducts() {
   try {
     const result = await api.get(`/products${params.size ? `?${params}` : ''}`)
     products = result.products
+    populateMarketPriceFilters()
     renderMarketplace()
     renderMyShop()
     renderMarketValues()
@@ -148,6 +149,50 @@ function getMarketPriceFilters() {
     product: document.getElementById('marketProductFilter').value.trim().toLowerCase(),
     location: document.getElementById('marketLocationFilter').value.trim().toLowerCase(),
   }
+}
+
+function getUniqueFilterOptions(values) {
+  const options = new Map()
+  for (const value of values) {
+    const label = String(value || '').trim()
+    if (label && !options.has(label.toLowerCase())) options.set(label.toLowerCase(), label)
+  }
+  return [...options.values()].sort((left, right) => left.localeCompare(right))
+}
+
+function populateMarketPriceFilters() {
+  const productSelect = document.getElementById('marketProductFilter')
+  const locationSelect = document.getElementById('marketLocationFilter')
+  if (!productSelect || !locationSelect) return
+
+  const selectedProduct = productSelect.value
+  const selectedLocation = locationSelect.value
+  const hapiRecords = hapiMarketPriceResult?.data || []
+  const productOptions = getUniqueFilterOptions([
+    ...products.map((product) => product.name),
+    ...hapiRecords.map((record) => record.commodity_name),
+  ])
+  const locationOptions = getUniqueFilterOptions([
+    ...products.map((product) => product.farmer?.municipality),
+    ...hapiRecords.flatMap((record) => [record.market_name, record.admin2_name, record.admin1_name]),
+  ])
+
+  function setOptions(select, placeholder, options, selected) {
+    const allOption = document.createElement('option')
+    allOption.value = ''
+    allOption.textContent = placeholder
+    select.replaceChildren(allOption)
+    for (const label of options) {
+      const option = document.createElement('option')
+      option.value = label
+      option.textContent = label
+      select.append(option)
+    }
+    select.value = options.includes(selected) ? selected : ''
+  }
+
+  setOptions(productSelect, 'All products and commodities', productOptions, selectedProduct)
+  setOptions(locationSelect, 'All markets and locations', locationOptions, selectedLocation)
 }
 
 function matchesMarketPriceFilters(productText, locationText, filters) {
@@ -259,6 +304,7 @@ async function loadHapiMarketPrices() {
   grid.innerHTML = '<p>Loading HDX HAPI food prices…</p>'
   try {
     hapiMarketPriceResult = await api.get('/market-prices')
+    populateMarketPriceFilters()
     renderHapiFoodPrices(hapiMarketPriceResult)
   } catch (error) {
     hapiMarketPriceResult = null
@@ -890,8 +936,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.interviaSearchTimer = setTimeout(loadProducts, 250)
   })
   const handleMarketPriceFilter = () => renderFilteredMarketPrices()
-  document.getElementById('marketProductFilter').addEventListener('input', handleMarketPriceFilter)
-  document.getElementById('marketLocationFilter').addEventListener('input', handleMarketPriceFilter)
+  document.getElementById('marketProductFilter').addEventListener('change', handleMarketPriceFilter)
+  document.getElementById('marketLocationFilter').addEventListener('change', handleMarketPriceFilter)
   document.querySelectorAll('.modal-overlay').forEach((modal) => {
     modal.addEventListener('click', (event) => {
       if (event.target === modal) {

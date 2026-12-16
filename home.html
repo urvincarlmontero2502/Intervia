@@ -234,11 +234,15 @@
         <div class="market-filters" aria-label="Filter market prices">
           <label class="market-filter-field" for="marketProductFilter">
             <span>Product or commodity</span>
-            <input id="marketProductFilter" type="search" placeholder="Search products or commodities" autocomplete="off" />
+            <select id="marketProductFilter">
+              <option value="">All products and commodities</option>
+            </select>
           </label>
           <label class="market-filter-field" for="marketLocationFilter">
             <span>Market or location</span>
-            <input id="marketLocationFilter" type="search" placeholder="Search markets or locations" autocomplete="off" />
+            <select id="marketLocationFilter">
+              <option value="">All markets and locations</option>
+            </select>
           </label>
           <button type="button" class="market-filter-clear" data-action="clear-market-filters">Clear filters</button>
         </div>

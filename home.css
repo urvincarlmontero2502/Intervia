@@ -2115,7 +2115,8 @@ body {
   font-weight: 600;
 }
 
-.market-filter-field input {
+.market-filter-field input,
+.market-filter-field select {
   width: 100%;
   min-width: 0;
   padding: 10px 12px;
@@ -2127,7 +2128,12 @@ body {
   font-weight: 400;
 }
 
-.market-filter-field input:focus {
+.market-filter-field select {
+  cursor: pointer;
+}
+
+.market-filter-field input:focus,
+.market-filter-field select:focus {
   outline: 3px solid rgba(30, 92, 58, 0.12);
   border-color: var(--primary);
   background: #ffffff;
