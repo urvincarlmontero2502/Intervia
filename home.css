@@ -2040,6 +2040,41 @@ body {
   border-radius: 12px;
 }
 
+.market-section-title,
+.hapi-market-section h2 {
+  margin: 24px 0 12px;
+  color: var(--text-main);
+  font-size: 1.2rem;
+}
+
+.hapi-market-section {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.market-data-source,
+.market-data-scope,
+.market-price-details {
+  color: var(--text-light);
+  font-size: 0.85rem;
+}
+
+.market-data-source a {
+  color: var(--primary);
+}
+
+#hapiFoodPricesGrid .hapi-price-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.market-price-details {
+  margin-top: 8px;
+}
+
 /* Specific override for Market Values cards */
 #marketValuesGrid .product-card {
   background: #ffffff !important;
