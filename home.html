@@ -231,6 +231,18 @@
           <span class="market-live-badge">Local listings · HDX HAPI</span>
         </header>
 
+        <div class="market-filters" aria-label="Filter market prices">
+          <label class="market-filter-field" for="marketProductFilter">
+            <span>Product or commodity</span>
+            <input id="marketProductFilter" type="search" placeholder="Search products or commodities" autocomplete="off" />
+          </label>
+          <label class="market-filter-field" for="marketLocationFilter">
+            <span>Market or location</span>
+            <input id="marketLocationFilter" type="search" placeholder="Search markets or locations" autocomplete="off" />
+          </label>
+          <button type="button" class="market-filter-clear" data-action="clear-market-filters">Clear filters</button>
+        </div>
+
         <section class="market-panel" aria-labelledby="farmerPricesTitle">
           <div class="market-panel-heading">
             <div>
