@@ -375,12 +375,32 @@ async function removeFromCart(itemId) {
   await setCartQuantity(itemId, 0)
 }
 
+function setDeliveryDetailsVisible(visible) {
+  const section = document.getElementById('deliveryDetails')
+  const toggle = document.getElementById('deliveryDetailsToggle')
+  section.hidden = !visible
+  toggle.setAttribute('aria-expanded', String(visible))
+  toggle.querySelector('span').textContent = visible ? 'Hide delivery details' : 'Show delivery details'
+}
+
+function toggleDeliveryDetails() {
+  const toggle = document.getElementById('deliveryDetailsToggle')
+  setDeliveryDetailsVisible(toggle.getAttribute('aria-expanded') !== 'true')
+}
+
 async function processCheckout() {
   if (!cartItems.length) return window.InterviaUI.notify('Your basket is empty.', 'warning')
   const address = document.getElementById('deliveryInfo').value.trim()
   const contact = document.getElementById('deliveryContact').value.trim()
-  if (!address) return window.InterviaUI.notify('Enter a delivery address before placing your order.', 'warning')
-  if (!contact) return window.InterviaUI.notify('Enter a delivery contact number before placing your order.', 'warning')
+  if (!address || !contact) {
+    setDeliveryDetailsVisible(true)
+    if (!address) {
+      document.getElementById('deliveryInfo').focus()
+      return window.InterviaUI.notify('Enter a delivery address before placing your order.', 'warning')
+    }
+    document.getElementById('deliveryContact').focus()
+    return window.InterviaUI.notify('Enter a delivery contact number before placing your order.', 'warning')
+  }
   const button = document.querySelector('.btn-checkout-modern')
   button.disabled = true
   try {
@@ -391,6 +411,7 @@ async function processCheckout() {
     window.InterviaUI.notify(`Order ${result.orderId} placed successfully. Total: ${formatPrice(result.totalAmount)}`, 'success')
     document.getElementById('deliveryInfo').value = ''
     document.getElementById('deliveryContact').value = currentUser.phone || ''
+    setDeliveryDetailsVisible(false)
     await Promise.all([loadCart(), loadOrders(), loadNotifications()])
   } catch (error) {
     window.InterviaUI.notify(error.message, 'error')
@@ -690,6 +711,7 @@ document.addEventListener('click', (event) => {
   const { action, id } = target.dataset
   if (action === 'toggle-sidebar') toggleSidebar()
   if (action === 'toggle-cart') toggleCart()
+  if (action === 'toggle-delivery-details') toggleDeliveryDetails()
   if (action === 'toggle-messages') toggleMessagePopup(event)
   if (action === 'account-center') showAccountCenter()
   if (action === 'change-profile-photo') document.getElementById('profilePhotoInput').click()
