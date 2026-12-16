@@ -235,6 +235,21 @@ router.post(
 
     const { data: user, error: profileError } = await selectProfile(req.user.id)
     if (profileError) return res.status(500).json({ success: false, message: profileError.message })
+
+    // Use the Google photo unless the user uploaded their own.
+    if (!getOwnedProfileImagePath(user.avatar_url, req.user.id)) {
+      const { data: authData, error: authError } = await supabase.auth.admin.getUserById(req.user.id)
+      const metadata = authData?.user?.user_metadata
+      const photo = metadata?.avatar_url || metadata?.picture
+
+      if (authError) console.error('Could not read the social profile photo', authError)
+      if (photo && photo !== user.avatar_url) {
+        const { error } = await supabase.from('users').update({ avatar_url: photo }).eq('id', req.user.id)
+        if (error) console.error('Could not save the social profile photo', error)
+        else user.avatar_url = photo
+      }
+    }
+
     res.json({ success: true, user })
   }),
 )
