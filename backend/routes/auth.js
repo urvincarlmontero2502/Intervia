@@ -218,31 +218,24 @@ router.post(
       })
     }
     if (!setup) return res.status(404).json({ success: false, message: 'No Intervia profile is linked to this account' })
-    if (!setup.role_setup_required) {
-      const { data: currentUser, error: profileError } = await selectProfile(req.user.id)
-      if (profileError) return res.status(500).json({ success: false, message: profileError.message })
-      return res.json({ success: true, user: currentUser })
-    }
-    if (!req.body.phone) {
-      return res.status(400).json({
-        success: false,
-        message: 'Enter an 11-digit phone number in the sign-up form before continuing with social sign-in.',
-      })
+
+    // First social sign-in only: apply the chosen role (and the phone, if one was given).
+    // Returning users skip this, so their role is never overwritten.
+    if (setup.role_setup_required) {
+      const updates = { role: req.body.role, role_setup_required: false }
+      if (req.body.phone) updates.phone = req.body.phone
+
+      const { error } = await supabase
+        .from('users')
+        .update(updates)
+        .eq('id', req.user.id)
+        .eq('role_setup_required', true)
+      if (error) return res.status(400).json({ success: false, message: error.message })
     }
 
-    const { data: user, error } = await supabase
-      .from('users')
-      .update({ role: req.body.role, phone: req.body.phone, role_setup_required: false })
-      .eq('id', req.user.id)
-      .eq('role_setup_required', true)
-      .select(PROFILE_COLUMNS)
-      .maybeSingle()
-    if (error) return res.status(400).json({ success: false, message: error.message })
-    if (user) return res.json({ success: true, user })
-
-    const { data: currentUser, error: profileError } = await selectProfile(req.user.id)
+    const { data: user, error: profileError } = await selectProfile(req.user.id)
     if (profileError) return res.status(500).json({ success: false, message: profileError.message })
-    res.json({ success: true, user: currentUser })
+    res.json({ success: true, user })
   }),
 )
 
